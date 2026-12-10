@@ -1,1 +1,202 @@
-hello
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>感性地圖 Sensibility Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { --ink:#292826; --paper:#f4f0e7; --line:rgba(41,40,38,.16); --accent:#9b6b43; }
+    * { box-sizing:border-box; }
+    body { margin:0; overflow:hidden; font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:#e9e6df; }
+    #map { width:100%; height:100vh; }
+    #lightAtmosphere { position:fixed; z-index:800; inset:0; pointer-events:none; opacity:0; transition:background 240ms ease,opacity 240ms ease; mix-blend-mode:soft-light; }
+    .toolbar { position:fixed; z-index:1000; top:18px; left:50%; transform:translateX(-50%); display:flex; gap:10px; align-items:center; padding:10px 12px; background:rgba(248,246,239,.94); border:1px solid var(--line); border-radius:999px; box-shadow:0 8px 28px rgba(42,39,32,.14); backdrop-filter:blur(10px); }
+    .brand { padding:0 8px 0 4px; font-family:Georgia,serif; font-size:15px; letter-spacing:.08em; white-space:nowrap; }
+    select { height:36px; min-width:112px; padding:0 34px 0 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink); background:#fffdf8; font:inherit; font-size:13px; cursor:pointer; outline:none; }
+    .time-panel { position:fixed; z-index:1000; right:18px; bottom:86px; left:auto; transform:none; width:min(360px,calc(100% - 24px)); display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center; padding:12px 16px; background:rgba(248,246,239,.96); border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 28px rgba(42,39,32,.14); backdrop-filter:blur(10px); }
+    .time-panel .title { grid-column:1/-1; font-weight:800; }
+    .time-panel label { display:flex; align-items:center; gap:8px; grid-column:1/-1; font-size:13px; }
+    .time-panel input[type=date] { height:34px; border:1px solid var(--line); border-radius:999px; padding:0 10px; background:#fffdf8; font:inherit; }
+    .time-panel input[type=range] { flex:1; height:4px; accent-color:var(--accent); cursor:pointer; }
+    #timeValue { min-width:48px; text-align:right; color:var(--accent); font-weight:700; }
+    #sunStatus { grid-column:1/-1; color:#72563d; font-size:13px; }
+    #sunValues { grid-column:1/-1; font-size:12px; color:#686158; }
+    .record-button { position:fixed; z-index:1001; right:18px; bottom:28px; height:46px; padding:0 18px; border:0; border-radius:999px; background:#292826; color:#fffdf8; box-shadow:0 10px 28px rgba(41,40,38,.28); font:inherit; font-weight:700; cursor:pointer; }
+    .record-button:hover { background:var(--accent); }
+    .leaflet-popup-content-wrapper { border-radius:3px; background:#f3eddf; border:1px solid rgba(72,61,46,.18); box-shadow:0 12px 30px rgba(52,47,38,.24); }
+    .leaflet-popup-tip { background:#f3eddf; }
+    .leaflet-popup-content { margin:16px 18px 18px; }
+    .film-card { width:240px; }
+    .film-card-photo-frame { position:relative; width:240px; height:150px; margin:-16px -18px 12px; overflow:hidden; background:#d8d1c3; }
+    .film-card-photo { width:100%; height:100%; display:block; object-fit:cover; filter:sepia(.12) saturate(.78) contrast(.92) brightness(.96); }
+    .film-card h2 { margin:0 0 4px; font-family:Georgia,serif; font-size:19px; }
+    .film-card .place { margin-bottom:10px; color:#88745f; font-size:12px; }
+    .film-card dl { margin:0; }
+    .film-card dt { margin-top:9px; color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.12em; }
+    .film-card dd { margin:3px 0 0; font-size:13px; line-height:1.55; }
+    .custom-marker { width:18px; height:18px; border:3px solid #f8f5ed; border-radius:50% 50% 50% 0; background:#8f6545; box-shadow:0 3px 10px rgba(51,44,34,.35); transform:rotate(-45deg); }
+    .custom-marker::after { content:""; position:absolute; width:5px; height:5px; top:3.5px; left:3.5px; border-radius:50%; background:#f8f5ed; }
+    @media(max-width:620px) { .toolbar { top:8px; width:calc(100% - 16px); flex-wrap:wrap; border-radius:12px; justify-content:center; } .brand { width:100%; text-align:center; } select { flex:1; min-width:0; } .time-panel { right:12px; bottom:78px; width:calc(100% - 24px); } .record-button { right:12px; bottom:18px; } .film-card,.film-card-photo-frame { width:210px; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="brand">感性地圖</div>
+    <select id="countryFilter" aria-label="國家篩選"><option value="all">全部國家</option></select>
+    <select id="seasonFilter" aria-label="季節篩選"><option value="all">全部季節</option></select>
+  </div>
+  <aside class="time-panel" aria-label="時間模擬控制面板">
+    <div class="title">時間模擬</div>
+    <label>日期 <input id="sunDate" type="date"></label>
+    <label>時間 <input id="sunTime" type="range" min="300" max="1170" step="15" value="720" aria-label="模擬時間"><span id="timeValue">12:00</span></label>
+    <span id="sunStatus">請點擊感性地標</span>
+    <span id="sunValues">方位角：—　仰角：—</span>
+  </aside>
+  <div id="lightAtmosphere" aria-hidden="true"></div>
+  <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+  <button id="recordButton" class="record-button" type="button">＋ 紀錄街角</button>
+  <div id="map" aria-label="感性地標地圖"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
+  <script>
+    const map = L.map('map', { zoomControl:true, minZoom:2 }).setView([23.9738,120.9820],7);
+    const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'&copy; OpenStreetMap 貢獻者', maxZoom:19 });
+    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ attribution:'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics', maxZoom:19 });
+    streetLayer.addTo(map);
+    L.control.layers({'平面街道':streetLayer,'衛星實景':satelliteLayer},null,{position:'topright',collapsed:true}).addTo(map);
+
+    const countryFilter=document.getElementById('countryFilter');
+    const seasonFilter=document.getElementById('seasonFilter');
+    const sunDate=document.getElementById('sunDate');
+    const sunTime=document.getElementById('sunTime');
+    const timeValue=document.getElementById('timeValue');
+    const sunStatus=document.getElementById('sunStatus');
+    const sunValues=document.getElementById('sunValues');
+    const photoInput=document.getElementById('photoInput');
+    const lightAtmosphere=document.getElementById('lightAtmosphere');
+
+    let spots=[], markers=[], selectedSpot=null, sunLine=null, sunHalo=null;
+    const markerIcon=L.divIcon({className:'',html:'<div class="custom-marker"></div>',iconSize:[18,18],iconAnchor:[9,18],popupAnchor:[0,-18]});
+    const today=new Date();
+    sunDate.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+    function filteredSpots(){ const country=countryFilter.value, season=seasonFilter.value; return spots.filter(s=>(country==='all'||s.country===country)&&(season==='all'||s.season===season)); }
+    function popupFor(s){ return `<article class="film-card">${s.photo?`<div class="film-card-photo-frame"><img class="film-card-photo" src="${s.photo}" alt="街角紀錄照片"></div>`:''}<h2>${s.name}</h2><div class="place">${s.country} · ${s.city}</div><dl><dt>推薦季節</dt><dd>${s.season}</dd><dt>最佳時段</dt><dd>${s.time}</dd><dt>光線構圖</dt><dd>${s.angle}</dd><dt>感性地景筆記</dt><dd>${s.note}</dd></dl></article>`; }
+
+    function renderMarkers(){ markers.forEach(m=>m.remove()); markers=[]; filteredSpots().forEach(s=>{ const m=L.marker([s.lat,s.lng],{icon:markerIcon}).bindPopup(popupFor(s),{maxWidth:280}).addTo(map); m.on('click',()=>{ selectedSpot=s; map.setView([s.lat,s.lng],15,{animate:true,duration:.8}); updateSunSimulation(); }); markers.push(m); }); }
+
+    function atmosphere(minutes, altitude){
+      let style='transparent', opacity=0;
+      if(minutes<390||altitude<-6){ style='linear-gradient(135deg,rgba(43,67,111,.38),rgba(18,31,67,.22));'; opacity=.9; }
+      else if(minutes<480||minutes>=1020){ style='linear-gradient(135deg,rgba(255,145,78,.28),rgba(246,184,92,.18))'; opacity=.82; }
+      else if(minutes>=900){ style='linear-gradient(135deg,rgba(72,82,138,.24),rgba(31,48,92,.30))'; opacity=.88; }
+      else if(altitude>=55){ style='linear-gradient(135deg,rgba(255,255,226,.12),rgba(188,219,242,.10))'; opacity=.55; }
+      else { style='linear-gradient(135deg,rgba(255,246,210,.10),rgba(172,208,224,.05))'; opacity=.35; }
+      lightAtmosphere.style.background=style; lightAtmosphere.style.opacity=opacity;
+    }
+
+    function getLightStatus(altitude, minutes){
+      if(altitude<-6||minutes>=1050) return '藍調時刻';
+      if(altitude>=55) return '頂光過曝';
+      if(minutes>=570&&minutes<=720) return '正午明亮清透';
+      if(minutes>=990&&minutes<=1050) return '黃金時刻斜射光';
+      if(minutes<=480||minutes>=1080) return '日出／黃昏柔光';
+      return '斜射光';
+    }
+
+    function updateSunSimulation(){
+      const minutes=Number(sunTime.value);
+      timeValue.textContent=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;
+      atmosphere(minutes,-90);
+      if(!selectedSpot){ sunStatus.textContent='請點擊感性地標'; return; }
+      const [y,m,d]=sunDate.value.split('-').map(Number);
+      const date=new Date(y,m-1,d,Math.floor(minutes/60),minutes%60);
+      const pos=SunCalc.getPosition(date,selectedSpot.lat,selectedSpot.lng);
+      const altitude=pos.altitude*180/Math.PI;
+      const azimuth=(pos.azimuth*180/Math.PI+360)%360;
+      sunStatus.textContent=getLightStatus(altitude,minutes);
+      sunValues.textContent=`方位角：${azimuth.toFixed(1)}°　仰角：${altitude.toFixed(1)}°`;
+      atmosphere(minutes,altitude);
+
+      if(sunLine) sunLine.remove(); if(sunHalo) sunHalo.remove();
+      const beam=0.018;
+      const radians=pos.azimuth;
+      const source=[selectedSpot.lat-beam*Math.cos(radians),selectedSpot.lng-beam*Math.sin(radians)];
+      const target=[selectedSpot.lat+beam*2.4*Math.cos(radians),selectedSpot.lng+beam*2.4*Math.sin(radians)];
+      sunLine=L.polyline([source,target],{color:'#ffd84d',weight:7,opacity:.88,lineCap:'round'}).addTo(map);
+
+      const left=[selectedSpot.lat+beam*2.1*Math.cos(radians-.16),selectedSpot.lng+beam*2.1*Math.sin(radians-.16)];
+      const right=[selectedSpot.lat+beam*2.1*Math.cos(radians+.16),selectedSpot.lng+beam*2.1*Math.sin(radians+.16)];
+      sunHalo=L.polygon([[selectedSpot.lat,selectedSpot.lng],left,target,right],{color:'#ffe27a',weight:1,opacity:.45,fillColor:'#ffd84d',fillOpacity:.15,interactive:false}).addTo(map);
+      sunHalo.bringToBack();
+    }
+
+    const RECORDS_KEY='sensibility-map-records-v1';
+
+    function loadSavedRecords(){
+      try { return JSON.parse(localStorage.getItem(RECORDS_KEY)||'{}'); }
+      catch { return {}; }
+    }
+
+    function saveSpotPhoto(spot, photo){
+      spot.photo=photo;
+      const records=loadSavedRecords();
+      records[`${spot.lat},${spot.lng}`]={photo, name:spot.name, lat:spot.lat, lng:spot.lng, updatedAt:Date.now()};
+      localStorage.setItem(RECORDS_KEY,JSON.stringify(records));
+    }
+
+    function resizePhoto(file){
+      return new Promise(resolve=>{
+        const reader=new FileReader();
+        reader.onload=()=>{
+          const image=new Image();
+          image.onload=()=>{
+            const maxWidth=1200, maxHeight=800;
+            const scale=Math.min(1,maxWidth/image.width,maxHeight/image.height);
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.round(image.width*scale);
+            canvas.height=Math.round(image.height*scale);
+            const context=canvas.getContext('2d');
+            context.drawImage(image,0,0,canvas.width,canvas.height);
+            resolve(canvas.toDataURL('image/jpeg',.82));
+          };
+          image.src=reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    sunDate.addEventListener('input',updateSunSimulation);
+    sunTime.addEventListener('input',updateSunSimulation);
+
+    document.getElementById('recordButton').addEventListener('click',()=>photoInput.click());
+    photoInput.addEventListener('change',()=>{
+      const file=photoInput.files[0]; if(!file) return;
+      if(!selectedSpot){ alert('請先點擊一個感性地標，再上傳照片。'); photoInput.value=''; return; }
+      resizePhoto(file).then(photo=>{
+        saveSpotPhoto(selectedSpot,photo);
+        const marker=markers.find((m,i)=>filteredSpots()[i]===selectedSpot);
+        if(marker){ marker.setPopupContent(popupFor(selectedSpot)); marker.openPopup(); }
+      });
+    });
+
+    async function init(){
+      const response=await fetch('spots.json'); if(!response.ok) throw new Error(`無法載入地標資料：${response.status}`);
+      spots=await response.json();
+      const records=loadSavedRecords();
+      spots.forEach(spot=>{
+        const record=records[`${spot.lat},${spot.lng}`];
+        if(record) spot.photo=record.photo;
+      });
+      [...new Set(spots.map(s=>s.country))].forEach(v=>countryFilter.append(new Option(v,v)));
+      [...new Set(spots.map(s=>s.season))].forEach(v=>seasonFilter.append(new Option(v,v)));
+      renderMarkers(); updateSunSimulation();
+    }
+    countryFilter.addEventListener('change',()=>{renderMarkers(); const f=filteredSpots(); if(f.length===1) map.setView([f[0].lat,f[0].lng],12);});
+    seasonFilter.addEventListener('change',renderMarkers);
+    init().catch(error=>alert(error.message));
+  </script>
+</body>
+</html>
