@@ -1,70 +1,110 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>感性地圖 Sensibility Map</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-:root{--ink:#292826;--paper:#f7f4ec;--line:rgba(41,40,38,.14);--accent:#9b6b43}
-*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#e9e6df}#map{width:100%;height:100vh}
-.search-wrap{position:fixed;z-index:1100;top:14px;left:14px;width:min(430px,calc(100% - 28px))}.search-box{height:52px;display:flex;align-items:center;background:#fff;border-radius:26px;box-shadow:0 5px 18px rgba(30,30,30,.18);overflow:hidden}.search-box input{flex:1;height:100%;border:0;outline:0;padding:0 8px 0 18px;font-size:15px}.search-box button{width:48px;height:48px;margin-right:2px;border:0;border-radius:50%;background:transparent;font-size:19px;cursor:pointer}.search-box button:hover{background:#f1eee7}.season-chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto}.season-chip{border:0;border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(40,40,40,.10);font-size:12px;cursor:pointer;white-space:nowrap}.season-chip.active{background:#292826;color:#fff}
-.record-button{position:fixed;z-index:1001;right:18px;bottom:28px;height:46px;padding:0 18px;border:0;border-radius:999px;background:#292826;color:#fff;box-shadow:0 10px 28px rgba(41,40,38,.28);font:inherit;font-weight:700;cursor:pointer}.record-button:hover{background:var(--accent)}.locate-button{position:fixed;z-index:1001;right:18px;bottom:86px;width:46px;height:46px;border:0;border-radius:50%;background:#fff;color:#1a73e8;box-shadow:0 8px 24px rgba(41,40,38,.24);font-size:21px;cursor:pointer}.hidden-button{position:fixed;z-index:1001;left:14px;bottom:16px;height:42px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(41,40,38,.20);font:inherit;font-weight:700;cursor:pointer}
-.selection-banner{position:fixed;z-index:1100;top:82px;left:50%;transform:translate(-50%,-140%);max-width:calc(100% - 32px);padding:11px 16px;border-radius:999px;background:#292826;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.24);transition:.25s;text-align:center}.selection-banner.active{transform:translate(-50%,0)}
-.record-panel{position:fixed;z-index:1200;top:0;right:0;width:min(390px,92vw);height:100vh;padding:20px;overflow-y:auto;background:rgba(248,246,239,.98);box-shadow:-14px 0 40px rgba(42,39,32,.18);transform:translateX(105%);transition:.28s}.record-panel.open{transform:translateX(0)}.close-button{position:absolute;top:14px;right:14px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:24px;cursor:pointer}.record-panel h2{margin:0 40px 16px 0}.record-panel input,.record-panel textarea,.record-panel select{width:100%;margin:5px 0 10px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit}.record-panel textarea{min-height:82px}.search-row{display:flex;gap:8px}.search-row input{flex:1}.search-row button{height:42px;margin-top:5px;border:0;border-radius:9px;padding:0 12px;background:#292826;color:#fff}.submit-button,.modal-confirm,.restore-button,.clear-button{width:100%;height:42px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.leaflet-popup-content-wrapper{border-radius:12px;background:#f7f4ec;border:1px solid rgba(72,61,46,.12);box-shadow:0 12px 34px rgba(52,47,38,.28)}.leaflet-popup-tip{background:#f7f4ec}.leaflet-popup-content{margin:0}.film-card{width:250px}.film-card-photo-frame{position:relative;width:250px;height:158px;overflow:hidden;border-radius:11px 11px 0 0;cursor:zoom-in;background:#ddd}.film-card-photo{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(.10) saturate(.82) contrast(.94)}.film-card-body{padding:14px 16px 16px}.film-card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:19px}.place{color:#88745f;font-size:12px;margin-bottom:10px}.film-card dl{margin:0}.film-card dt{margin-top:8px;color:var(--accent);font-size:11px;font-weight:700}.film-card dd{margin:3px 0 0;font-size:13px}.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.card-actions button{height:38px;border:0;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}.navigate-button{background:#292826;color:#fff}.delete-button{background:#ede5dd;color:#70443e}.light-button{width:100%;height:38px;margin-top:10px;border:0;border-radius:999px;background:#8c6a49;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.custom-marker{width:18px;height:18px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#8f6545;box-shadow:0 3px 10px rgba(51,44,34,.35);transform:rotate(-45deg)}
-.modal{position:fixed;z-index:2000;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,18,17,.75);backdrop-filter:blur(8px)}.modal.open{display:flex}.modal-card{width:min(460px,calc(100% - 32px));border-radius:16px;padding:22px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.28)}.modal-card h2{margin:0 0 10px}.modal-card p{line-height:1.65;color:#514c45}.modal-actions{display:flex;gap:8px;margin-top:16px}.modal-actions button{flex:1;height:42px;border:0;border-radius:999px;font:inherit;cursor:pointer}.modal-cancel{background:#eee}.modal-confirm{background:#292826}.hidden-modal-card{width:min(520px,calc(100% - 32px));max-height:70vh}.hidden-list{max-height:360px;overflow-y:auto}.hidden-item{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.hidden-thumb{width:58px;height:58px;border-radius:8px;object-fit:cover;background:#ddd}.hidden-item button{width:auto;height:36px;border:0;border-radius:999px;padding:0 12px;background:#292826;color:#fff}.clear-button{margin-top:12px;background:#eee;color:#70443e}
-.light-modal{position:fixed;z-index:2100;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,18,17,.92)}.light-modal.open{display:flex}.light-modal-inner{width:min(1000px,94vw);display:flex;flex-direction:column;align-items:center}.light-close{position:absolute;top:18px;right:22px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:24px}.light-stage{position:relative;width:min(900px,94vw);height:min(58vh,560px);overflow:hidden;border-radius:14px;background:#171715}.light-stage img{width:100%;height:100%;object-fit:cover}.light-overlay,.shadow-layer{position:absolute;inset:0;pointer-events:none}.light-overlay{transition:.18s}.shadow-layer{inset:-15%;mix-blend-mode:multiply;transition:.18s}.modal-controls{width:min(900px,94vw);display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-top:14px;color:#fff}.modal-controls label{display:flex;flex-direction:column;gap:6px}.modal-controls input{accent-color:#f2b76b}#modalAngles{color:#ddd;font-size:13px;margin-top:8px}
-@media(max-width:620px){.search-wrap{left:8px;top:8px;width:calc(100% - 16px)}.search-box{height:48px}.record-button{right:12px;bottom:18px}.locate-button{right:12px;bottom:74px}.hidden-button{left:10px;bottom:18px}.selection-banner{top:106px}.film-card{width:220px}.film-card-photo-frame{width:220px;height:140px}.modal-controls{grid-template-columns:1fr}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>感性地圖 Sensibility Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="search-wrap"><form class="search-box" id="placeSearchForm"><input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名"><button type="submit" aria-label="搜尋">⌕</button></form><div class="season-chips" id="seasonChips"><button class="season-chip active" data-season="全部">全部</button><button class="season-chip" data-season="春季">春季</button><button class="season-chip" data-season="夏季">夏季</button><button class="season-chip" data-season="秋季">秋季</button><button class="season-chip" data-season="冬季">冬季</button></div></div>
-<div id="map"></div>
-<button id="hiddenButton" class="hidden-button">已隱藏地點 (0)</button>
-<button id="locateButton" class="locate-button" aria-label="我的現在位置">🎯</button>
-<button id="recordButton" class="record-button">＋ 紀錄街角</button>
-<div class="selection-banner" id="selectionBanner">請直接點擊地圖上的街角位置，或輸入地名搜尋</div>
-<aside class="record-panel" id="recordPanel"><button class="close-button" id="closeRecord">×</button><h2>紀錄街角</h2><div class="search-row"><input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川"><button id="recordSearchButton">搜尋</button></div><form id="recordForm"><input name="name" required placeholder="地點名稱"><input name="country" required placeholder="國家"><input name="city" required placeholder="城市"><input name="season" placeholder="推薦季節"><input name="goldenTime" placeholder="黃金時間，例如 17:30"><textarea name="note" placeholder="感性筆記"></textarea><label>照片上傳 <input id="recordPhoto" type="file" accept="image/*" capture="environment"></label><button class="submit-button" type="submit">送出並新增地點</button></form></aside>
-<div class="modal" id="navigationModal"><div class="modal-card"><h2>安全提醒</h2><p>為了您的安全，建議選擇白天或光線充足的安全時段前往；騎車、開車或駐足街邊拍照時，請務必遵守交通規則並留意周遭車流。</p><div class="modal-actions"><button class="modal-cancel" id="navigationCancel">取消</button><button class="modal-confirm" id="navigationConfirm">我已了解，開啟地圖導航</button></div></div></div>
-<div class="modal" id="hiddenModal"><div class="modal-card hidden-modal-card"><button class="close-button" id="closeHidden">×</button><h2>已隱藏地點</h2><div class="hidden-list" id="hiddenList"></div><button class="clear-button" id="clearHidden">全部清空</button></div></div>
-<div class="light-modal" id="lightModal"><button class="light-close" id="closeLight">×</button><div class="light-modal-inner"><div class="light-stage"><img id="modalPhoto" alt="光影賞圖"><div class="light-overlay" id="lightOverlay"></div><div class="shadow-layer" id="shadowLayer"></div></div><div class="modal-controls"><label>日期<input id="modalDate" type="date"></label><label>時間<input id="modalTime" type="range" min="300" max="1170" step="15" value="720"><span id="modalTimeValue">12:00</span></label></div><div id="modalAngles"></div></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
-<script>
-const map=L.map('map',{zoomControl:true,minZoom:2}).setView([23.9738,120.9820],7);
-const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap',maxZoom:19});
-const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri, Maxar, Earthstar',maxZoom:19});street.addTo(map);
-L.control.layers({'平面街道':street,'衛星實景':satellite},null,{position:'topright',collapsed:true}).addTo(map);
-const markerIcon=L.divIcon({className:'',html:'<div class="custom-marker"></div>',iconSize:[18,18],iconAnchor:[9,18],popupAnchor:[0,-18]});
-const CUSTOM_KEY='sensibility-map-custom-spots-v1',HIDDEN_KEY='hiddenSpots',DELETED_KEY='deletedIds';
-let defaultSpots=[],customSpots=[],hiddenSpots=[],markers=[],activeSeason='全部',recordMode=false,draft=null,draftMarker=null,currentSpot=null,locationMarker=null,locationCircle=null;
-try{customSpots=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]')}catch{customSpots=[]}try{hiddenSpots=JSON.parse(localStorage.getItem(HIDDEN_KEY)||'[]')}catch{hiddenSpots=[]}
-function deletedIds(){try{return JSON.parse(localStorage.getItem(DELETED_KEY)||'[]')}catch{return[]}}function saveHidden(){localStorage.setItem(HIDDEN_KEY,JSON.stringify(hiddenSpots))}function saveCustom(){localStorage.setItem(CUSTOM_KEY,JSON.stringify(customSpots))}
-function allSpots(){return [...defaultSpots,...customSpots].filter(s=>!hiddenSpots.some(h=>h.id===s.id)&&!deletedIds().includes(s.id))}
-function filteredSpots(){return allSpots().filter(s=>activeSeason==='全部'||(s.season||'').includes(activeSeason))}
-function resizePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1200/im.width,800/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
-async function analyzePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=96;c.height=96;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,96,96);const p=ctx.getImageData(0,0,96,96).data;let green=0,lum=0,sq=0,n=0;for(let i=0;i<p.length;i+=16){const rr=p[i],g=p[i+1],b=p[i+2];if(g>rr*1.12&&g>b*1.08)green++;const v=(rr+g+b)/3;lum+=v;sq+=v*v;n++}const mean=lum/n,contrast=Math.sqrt(Math.max(0,sq/n-mean*mean)),ratio=green/n;resolve(ratio>.16?'tree':contrast>48?'building':'open')};im.src=r.result};r.readAsDataURL(file)})}
-async function reverseGeocode(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,{headers:{'Accept-Language':'zh-TW'}});const j=await r.json(),a=j.address||{};const country=document.querySelector('[name="country"]'),city=document.querySelector('[name="city"]');if(a.country&&country)country.value=a.country;if((a.city||a.town||a.village||a.municipality||a.county||a.state_district||a.state)&&city)city.value=a.city||a.town||a.village||a.municipality||a.county||a.state_district||a.state}catch(e){}}
-function cardFor(s){const photo=s.photo?`<div class="film-card-photo-frame" data-light="true"><img class="film-card-photo" src="${s.photo}" alt="${s.name}"></div>`:'';return `<article class="film-card">${photo}<div class="film-card-body"><h2>${s.name}</h2><div class="place">${s.country||''} · ${s.city||''}</div><dl><dt>推薦季節</dt><dd>${s.season||'未指定'}</dd><dt>黃金時間</dt><dd>${s.goldenTime||s.time||'未指定'}</dd><dt>感性筆記</dt><dd>${s.note||'尚無筆記'}</dd></dl>${s.photo?'<button class="light-button" data-light="true">進入光影模擬</button>':''}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`}
-function renderMarkers(){markers.forEach(m=>m.remove());markers=[];filteredSpots().forEach(s=>{const m=L.marker([s.lat,s.lng],{icon:markerIcon}).bindPopup(cardFor(s),{maxWidth:280,className:'sensibility-popup'}).addTo(map);m.sensibilitySpot=s;m.on('click',()=>{currentSpot=s;map.setView([s.lat,s.lng],15,{animate:true,duration:.8})});markers.push(m)})}
-async function init(){const r=await fetch('spots.json');defaultSpots=(await r.json()).map(s=>({...s,goldenTime:s.time||'',shadowType:'open'}));renderMarkers();updateHiddenButton()}
-function updateHiddenButton(){document.getElementById('hiddenButton').textContent=`已隱藏地點 (${hiddenSpots.length})`}
-function openNavigation(s){document.getElementById('navigationModal').classList.add('open');document.getElementById('navigationConfirm').onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`,'_blank','noopener')}
-function hideSpot(s){if(confirm(`確定要隱藏「${s.name}」嗎？可在回收桶復原。`)){hiddenSpots.push({...s});saveHidden();if(s.custom){customSpots=customSpots.filter(x=>x.id!==s.id);saveCustom()}else{const ids=deletedIds();if(!ids.includes(s.id)){ids.push(s.id);localStorage.setItem(DELETED_KEY,JSON.stringify(ids))}}map.closePopup();renderMarkers();updateHiddenButton();renderHiddenList()}}
-function renderHiddenList(){const box=document.getElementById('hiddenList');box.innerHTML='';if(!hiddenSpots.length){box.innerHTML='<p>目前沒有隱藏地點。</p>';return}hiddenSpots.forEach(s=>{const item=document.createElement('div');item.className='hidden-item';item.innerHTML=`${s.photo?`<img class="hidden-thumb" src="${s.photo}" alt="">`:'<div class="hidden-thumb"></div>'}<div><strong>${s.name}</strong><div style="font-size:12px;color:#777">${s.country||''} · ${s.city||''}</div></div><button data-restore="${s.id}">復原</button>`;box.appendChild(item)})}
-function restoreSpot(id){const restored=hiddenSpots.find(s=>s.id===id);if(!restored)return;hiddenSpots=hiddenSpots.filter(s=>s.id!==id);saveHidden();const ids=deletedIds().filter(x=>x!==id);localStorage.setItem(DELETED_KEY,JSON.stringify(ids));if(restored.custom&&!customSpots.some(s=>s.id===id)){customSpots.push(restored);saveCustom()}updateHiddenButton();renderHiddenList();renderMarkers()}
+  <div class="search-wrap">
+    <form class="search-box" id="placeSearchForm">
+      <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
+      <button type="submit" aria-label="搜尋">⌕</button>
+    </form>
+    <div class="season-chips" id="themeChips">
+      <button class="season-chip active" data-theme="all">全部</button>
+      <button class="season-chip" data-theme="flower">🌸 花朵</button>
+      <button class="season-chip" data-theme="street">🍜 台味路邊攤</button>
+      <button class="season-chip" data-theme="night">🌙 夜景</button>
+      <button class="season-chip" data-theme="partner">☕ 特約小店</button>
+      <button class="season-chip" data-theme="daily">☀️ 日常光影</button>
+    </div>
+  </div>
 
-document.getElementById('placeSearchForm').addEventListener('submit',async e=>{e.preventDefault();const q=document.getElementById('placeSearchInput').value.trim();if(!q)return;const match=allSpots().find(s=>s.name.includes(q)||`${s.name} ${s.city||''} ${s.country||''}`.includes(q));if(match){currentSpot=match;map.flyTo([match.lat,match.lng],15,{duration:.9});setTimeout(()=>markers.find(m=>m.getLatLng().lat===match.lat&&m.getLatLng().lng===match.lng)?.openPopup(),600);return}try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0])map.flyTo([Number(a[0].lat),Number(a[0].lon)],15,{duration:1})}catch{}});
-document.querySelectorAll('.season-chip').forEach(chip=>chip.addEventListener('click',()=>{document.querySelectorAll('.season-chip').forEach(c=>c.classList.remove('active'));chip.classList.add('active');activeSeason=chip.dataset.season;renderMarkers()}));
-map.on('popupopen',e=>{if(e.popup._source?.sensibilitySpot)currentSpot=e.popup._source.sensibilitySpot;const el=e.popup.getElement();el?.querySelector('[data-navigate]')?.addEventListener('click',()=>openNavigation(currentSpot));el?.querySelector('[data-delete]')?.addEventListener('click',()=>hideSpot(currentSpot));el?.querySelector('[data-light]')?.addEventListener('click',()=>openLightModal(currentSpot))});
-document.getElementById('navigationCancel').onclick=()=>document.getElementById('navigationModal').classList.remove('open');document.getElementById('navigationModal').onclick=e=>{if(e.target.id==='navigationModal')e.currentTarget.classList.remove('open')};
-function openHidden(){renderHiddenList();document.getElementById('hiddenModal').classList.add('open')}document.getElementById('hiddenButton').onclick=openHidden;document.getElementById('closeHidden').onclick=()=>document.getElementById('hiddenModal').classList.remove('open');document.getElementById('hiddenModal').onclick=e=>{if(e.target.id==='hiddenModal')e.currentTarget.classList.remove('open')};document.getElementById('hiddenList').addEventListener('click',e=>{const b=e.target.closest('[data-restore]');if(b)restoreSpot(b.dataset.restore)});document.getElementById('clearHidden').onclick=()=>{if(confirm('確定清空已隱藏清單嗎？')){const customIds=new Set(hiddenSpots.filter(s=>s.custom).map(s=>s.id));customSpots=customSpots.filter(s=>!customIds.has(s.id));saveCustom();hiddenSpots=[];saveHidden();updateHiddenButton();renderHiddenList();renderMarkers()}};
+  <div id="map" aria-label="感性地標地圖"></div>
+  <button id="hiddenButton" class="hidden-button">已隱藏地點 (0)</button>
+  <button id="locateButton" class="locate-button" aria-label="我的現在位置" title="我的現在位置">🎯</button>
+  <button id="recordButton" class="record-button">＋ 紀錄街角</button>
 
-document.getElementById('recordButton').onclick=()=>{recordMode=true;draft=null;document.getElementById('selectionBanner').classList.add('active');document.getElementById('recordPanel').classList.add('open')};document.getElementById('closeRecord').onclick=()=>{recordMode=false;document.getElementById('selectionBanner').classList.remove('active');document.getElementById('recordPanel').classList.remove('open');if(draftMarker){map.removeLayer(draftMarker);draftMarker=null}};
-map.on('click',async e=>{if(!recordMode)return;draft={lat:e.latlng.lat,lng:e.latlng.lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIcon}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});await reverseGeocode(draft.lat,draft.lng)});
-document.getElementById('recordSearchButton').onclick=async()=>{const q=document.getElementById('recordPlaceSearch').value.trim();if(!q)return;const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0]){draft={lat:Number(a[0].lat),lng:Number(a[0].lon)};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIcon}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});await reverseGeocode(draft.lat,draft.lng)}};
-document.getElementById('recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!draft)return alert('請先點擊地圖或搜尋地名選定位置');const fd=new FormData(e.currentTarget),file=document.getElementById('recordPhoto').files[0];let photo='',shadowType='open';if(file){photo=await resizePhoto(file);shadowType=await analyzePhoto(file)}const s={id:`custom-${Date.now()}`,name:fd.get('name'),country:fd.get('country'),city:fd.get('city'),season:fd.get('season'),goldenTime:fd.get('goldenTime'),note:fd.get('note'),lat:draft.lat,lng:draft.lng,photo,shadowType,custom:true};customSpots.push(s);saveCustom();if(draftMarker)map.removeLayer(draftMarker);draftMarker=null;draft=null;recordMode=false;e.currentTarget.reset();document.getElementById('recordPanel').classList.remove('open');document.getElementById('selectionBanner').classList.remove('active');renderMarkers();map.setView([s.lat,s.lng],15,{animate:true})});
+  <div class="selection-banner" id="selectionBanner">請直接點擊地圖上的街角位置，或輸入地名搜尋</div>
 
-document.getElementById('locateButton').onclick=()=>{if(!navigator.geolocation){fallbackLocation();return}navigator.geolocation.getCurrentPosition(pos=>showLocation(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy),()=>fallbackLocation(),{enableHighAccuracy:true,timeout:10000,maxAge:60000})};function fallbackLocation(){showLocation(24.147736,120.673648,80)}function showLocation(lat,lng,accuracy){map.flyTo([lat,lng],16,{duration:1.2});if(locationCircle)map.removeLayer(locationCircle);if(locationMarker)map.removeLayer(locationMarker);locationCircle=L.circle([lat,lng],{radius:Math.max(accuracy||18,18),color:'#1a73e8',fillColor:'#4285f4',fillOpacity:.16,weight:2,interactive:false}).addTo(map);locationMarker=L.circleMarker([lat,lng],{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(recordMode){draft={lat,lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([lat,lng],{icon:markerIcon}).addTo(map);reverseGeocode(lat,lng)}}
-</script>
-</body></html>
+  <aside class="record-panel" id="recordPanel">
+    <button class="close-button" id="closeRecord" type="button" aria-label="關閉">×</button>
+    <h2>紀錄街角</h2>
+    <div class="search-row">
+      <input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川">
+      <button id="recordSearchButton" type="button">搜尋</button>
+    </div>
+    <form id="recordForm">
+      <input name="name" required placeholder="地點名稱">
+      <input name="country" required placeholder="國家">
+      <input name="city" required placeholder="城市">
+      <select name="theme" id="themeSelect" required>
+        <option value="daily">☀️ 日常光影</option>
+        <option value="flower">🌸 花朵</option>
+        <option value="street">🍜 台味路邊攤</option>
+        <option value="night">🌙 夜景藍調</option>
+        <option value="partner">☕ 特約合作餐廳</option>
+      </select>
+      <div id="flowerFields" hidden>
+        <label>花朵主色
+          <select name="flowerColor">
+            <option value="bougainvillea">洋紅九重葛</option>
+            <option value="cassia">金黃阿勃勒</option>
+            <option value="chinaberry">淡紫苦楝</option>
+            <option value="snow">雪白流蘇</option>
+          </select>
+        </label>
+      </div>
+      <input name="season" placeholder="推薦季節">
+      <input name="goldenTime" placeholder="黃金時間，例如 17:30">
+      <textarea name="note" placeholder="感性筆記"></textarea>
+      <label>照片上傳 <input id="recordPhoto" type="file" accept="image/*" capture="environment"></label>
+      <div id="outfitPreview" class="outfit-preview" hidden></div>
+      <button class="submit-button" type="submit">送出並新增地點</button>
+    </form>
+  </aside>
+
+  <div class="modal" id="navigationModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>安全提醒</h2>
+      <p>為了您的安全，建議選擇白天或光線充足的安全時段前往；騎車、開車或駐足街邊拍照時，請務必遵守交通規則並留意周遭車流。</p>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="navigationCancel" type="button">取消</button>
+        <button class="modal-confirm" id="navigationConfirm" type="button">我已了解，開啟地圖導航</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="hiddenModal" role="dialog" aria-modal="true">
+    <div class="modal-card hidden-modal-card">
+      <button class="close-button" id="closeHidden" type="button" aria-label="關閉">×</button>
+      <h2>已隱藏地點</h2>
+      <div class="hidden-list" id="hiddenList"></div>
+      <button class="clear-button" id="clearHidden" type="button">全部清空</button>
+    </div>
+  </div>
+
+  <div class="light-modal" id="lightModal" role="dialog" aria-modal="true">
+    <button class="light-close" id="closeLight" type="button" aria-label="關閉">×</button>
+    <div class="light-modal-inner">
+      <div class="light-stage">
+        <img id="modalPhoto" alt="光影賞圖">
+        <div class="light-overlay" id="lightOverlay"></div>
+        <div class="shadow-layer" id="shadowLayer"></div>
+      </div>
+      <div class="modal-controls">
+        <label>日期 <input id="modalDate" type="date"></label>
+        <label>時間 <input id="modalTime" type="range" min="300" max="1170" step="15" value="720"><span id="modalTimeValue">12:00</span></label>
+      </div>
+      <div id="modalAngles">方位角：—　仰角：—</div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
