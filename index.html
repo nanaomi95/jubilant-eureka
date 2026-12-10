@@ -4,166 +4,64 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>感性地圖 Sensibility Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css?v=1.9.4">
+  <link rel="stylesheet" href="style.css?v=1.0.2">
 </head>
 <body>
   <div class="search-wrap">
     <form class="search-box" id="placeSearchForm">
+      <button id="menuButton" class="menu-button" type="button">☰</button>
       <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
-      <button type="submit" aria-label="搜尋">⌕</button>
+      <button class="search-submit" type="submit" aria-label="搜尋">⌕</button>
     </form>
-    <button id="menuButton" class="menu-button" type="button" aria-label="開啟探索選單">☰</button>
   </div>
 
-  <div id="map" aria-label="感性地標地圖"></div>
-  <button id="hiddenButton" class="hidden-button">已隱藏地點 (0)</button>
-  <button id="locateButton" class="locate-button" aria-label="我的現在位置" title="我的現在位置">🎯</button>
-  <button id="recordButton" class="record-button">＋ 紀錄街角</button>
-
+  <div id="map"></div>
+  <div class="toolbar" id="bottomToolbar">
+    <button id="locateButton" class="locate-button" aria-label="我的現在位置">🎯</button>
+    <button id="recordButton" class="record-button">＋ 紀錄街角</button>
+    <div class="zoom-controls">
+      <button id="zoomInButton" class="zoom-button" aria-label="放大">＋</button>
+      <button id="zoomOutButton" class="zoom-button" aria-label="縮小">－</button>
+    </div>
+  </div>
   <div class="selection-banner" id="selectionBanner">請直接點擊地圖上的街角位置，或輸入地名搜尋</div>
 
   <aside class="record-panel" id="recordPanel">
-    <button class="close-button" id="closeRecord" type="button" aria-label="關閉">×</button>
+    <button class="close-button" id="closeRecord" type="button">×</button>
     <h2>紀錄街角</h2>
-    <div class="search-row">
-      <input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川">
-      <button id="recordSearchButton" type="button">搜尋</button>
-    </div>
+    <div class="search-row"><input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川"><button id="recordSearchButton" type="button">搜尋</button></div>
     <form id="recordForm">
       <input name="name" required placeholder="地點名稱">
       <input name="country" required placeholder="國家">
       <input name="city" required placeholder="城市">
-      <select name="theme" id="themeSelect" required>
-        <option value="daily">☀️ 日常光影</option>
-        <option value="flower">🌸 花朵</option>
-        <option value="street">🍜 台味路邊攤</option>
-        <option value="night">🌙 夜景藍調</option>
-        <option value="partner">☕ 特約合作餐廳</option>
-      </select>
-      <div id="flowerFields" hidden>
-        <label>花朵主色
-          <select name="flowerColor">
-            <option value="bougainvillea">洋紅九重葛</option>
-            <option value="cassia">金黃阿勃勒</option>
-            <option value="chinaberry">淡紫苦楝</option>
-            <option value="snow">雪白流蘇</option>
-          </select>
-        </label>
-      </div>
-      <input name="season" placeholder="推薦季節">
-      <input name="goldenTime" placeholder="黃金時間，例如 17:30">
-      <textarea name="note" placeholder="感性筆記"></textarea>
+      <select name="theme" id="themeSelect"><option value="daily">☀️ 日常光影</option><option value="flower">🌸 花朵</option><option value="street">🍜 台味路邊攤</option><option value="night">🌙 夜景</option><option value="partner">☕ 特約小店</option></select>
+      <div id="flowerFields" hidden><label>花朵主色<select name="flowerColor"><option value="bougainvillea">洋紅九重葛</option><option value="cassia">金黃阿勃勒</option><option value="chinaberry">淡紫苦楝</option><option value="snow">雪白流蘇</option></select></label></div>
+      <input name="season" placeholder="推薦季節"><input name="goldenTime" placeholder="黃金時間"><textarea name="note" placeholder="感性筆記"></textarea>
       <label>照片上傳 <input id="recordPhoto" type="file" accept="image/*" capture="environment"></label>
       <div id="outfitPreview" class="outfit-preview" hidden></div>
       <button class="submit-button" type="submit">送出並新增地點</button>
     </form>
   </aside>
 
-  <div class="modal" id="navigationModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <h2>安全提醒</h2>
-      <p>為了您的安全，建議選擇白天或光線充足的安全時段前往；騎車、開車或駐足街邊拍照時，請務必遵守交通規則並留意周遭車流。</p>
-      <div class="modal-actions">
-        <button class="modal-cancel" id="navigationCancel" type="button">取消</button>
-        <button class="modal-confirm" id="navigationConfirm" type="button">我已了解，開啟地圖導航</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="hiddenModal" role="dialog" aria-modal="true">
-    <div class="modal-card hidden-modal-card">
-      <button class="close-button" id="closeHidden" type="button" aria-label="關閉">×</button>
-      <h2>已隱藏地點</h2>
-      <div class="hidden-list" id="hiddenList"></div>
-      <button class="clear-button" id="clearHidden" type="button">全部清空</button>
-    </div>
-  </div>
-
-  <div class="light-modal" id="lightModal" role="dialog" aria-modal="true">
-    <button class="light-close" id="closeLight" type="button" aria-label="關閉">×</button>
-    <div class="light-modal-inner">
-      <div class="light-stage">
-        <img id="modalPhoto" alt="光影賞圖">
-        <div class="light-overlay" id="lightOverlay"></div>
-        <div class="shadow-layer" id="shadowLayer"></div>
-      </div>
-      <div class="modal-controls">
-        <label>日期 <input id="modalDate" type="date"></label>
-        <label>時間 <input id="modalTime" type="range" min="300" max="1170" step="15" value="720"><span id="modalTimeValue">12:00</span></label>
-      </div>
-      <div id="modalAngles">方位角：—　仰角：—</div>
-    </div>
-  </div>
-
-  <div class="modal" id="loginModal" role="dialog" aria-modal="true">
-    <div class="modal-card login-card">
-      <button class="close-button" id="closeLogin" type="button" aria-label="關閉">×</button>
-      <h2>開始探索感性街角</h2>
-      <p>輸入暱稱即可一鍵體驗模擬登入。</p>
-      <input id="nicknameInput" class="nickname-input" type="text" placeholder="你的暱稱">
-      <div class="modal-actions">
-        <button id="guestLogin" class="modal-cancel" type="button">以訪客身分略過</button>
-        <button id="nicknameLogin" class="modal-confirm" type="button">登入／體驗</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="achievement-toast" id="achievementToast" role="status" aria-live="polite">
-    <div class="toast-icon">🏅</div>
-    <div><strong id="toastTitle">成就解鎖</strong><div id="toastText"></div></div>
-  </div>
+  <div class="modal" id="navigationModal"><div class="modal-card"><h2>安全提醒</h2><p>為了您的安全，建議選擇白天或光線充足的安全時段前往；騎車、開車或駐足街邊拍照時，請務必遵守交通規則並留意周遭車流。</p><div class="modal-actions"><button class="modal-cancel" id="navigationCancel">取消</button><button class="modal-confirm" id="navigationConfirm">我已了解，開啟地圖導航</button></div></div></div>
+  <div class="modal" id="hiddenModal"><div class="modal-card hidden-modal-card"><button class="close-button" id="closeHidden">×</button><h2>已隱藏地點</h2><div class="hidden-list" id="hiddenList"></div><button class="clear-button" id="clearHidden">全部清空</button></div></div>
+  <div class="light-modal" id="lightModal"><button class="light-close" id="closeLight">×</button><div class="light-modal-inner"><div class="light-stage"><img id="modalPhoto" alt="光影賞圖"><div class="light-overlay" id="lightOverlay"></div><div class="shadow-layer" id="shadowLayer"></div></div><div class="modal-controls"><label>日期 <input id="modalDate" type="date"></label><label>時間 <input id="modalTime" type="range" min="300" max="1170" step="15" value="720"><span id="modalTimeValue">12:00</span></label></div><div id="modalAngles"></div></div></div>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
-  <aside class="explore-sidebar" id="exploreSidebar" aria-label="感性探索選單">
-    <button class="sidebar-close" id="sidebarClose" type="button" aria-label="關閉選單">×</button>
-
-    <section class="sidebar-section account-section">
-      <div class="account-status">
-        <span class="account-avatar">訪</span>
-        <div><strong id="accountName">訪客探索模式</strong><div class="account-subtitle">免登入即可使用</div></div>
-      </div>
-      <button id="openLogin" class="account-button" type="button">登入 / 註冊</button>
-    </section>
-
-    <section class="sidebar-section">
-      <h3>自由條件篩選</h3>
-      <label>主題篩選
-        <select id="themeFilter">
-          <option value="all">全部主題</option>
-          <option value="flower">🌸 花朵</option>
-          <option value="street">🍜 台味路邊攤</option>
-          <option value="night">🌙 夜景</option>
-          <option value="daily">☀️ 日常光影</option>
-          <option value="partner">☕ 特約小店</option>
-        </select>
-      </label>
-      <label>季節篩選
-        <select id="seasonFilter">
-          <option value="all">全部季節</option>
-          <option value="春季">春季</option>
-          <option value="夏季">夏季</option>
-          <option value="秋季">秋季</option>
-          <option value="冬季">冬季</option>
-        </select>
-      </label>
-      <button id="resetFilters" class="reset-filter-button" type="button">重設條件</button>
-    </section>
-
-    <section class="sidebar-section achievements-section">
-      <div class="points-row"><div><span>感性點數</span><strong id="pointsValue">0 Pts</strong></div><div class="level-badge" id="levelTitle">街角路人</div></div>
-      <h3>成就徽章牆</h3>
-      <div class="badge-grid">
-        <div class="achievement-badge" data-badge="first"><span>🌷</span><strong>初次捕捉浪漫</strong><small>紀錄第 1 個街角</small></div>
-        <div class="achievement-badge" data-badge="street"><span>🍜</span><strong>路邊攤美學家</strong><small>紀錄路邊攤</small></div>
-        <div class="achievement-badge" data-badge="flower"><span>🌸</span><strong>花季配色師</strong><small>紀錄花朵街角</small></div>
-        <div class="achievement-badge" data-badge="light"><span>☀️</span><strong>追光者</strong><small>使用照片光影模擬</small></div>
-      </div>
-    </section>
+  <aside class="explore-sidebar" id="exploreSidebar">
+    <button class="sidebar-close" id="sidebarClose">×</button>
+    <section class="sidebar-section"><div class="account-status"><span class="account-avatar">訪</span><div><strong id="accountName">訪客探索模式</strong><div class="account-subtitle">免登入即可使用</div></div></div><button id="openLogin" class="account-button">登入 / 註冊</button></section>
+    <section class="sidebar-section"><h3>自由條件篩選</h3><label>主題篩選<select id="themeFilter"><option value="all">全部主題</option><option value="flower">🌸 花朵</option><option value="street">🍜 台味路邊攤</option><option value="night">🌙 夜景</option><option value="daily">☀️ 日常光影</option><option value="partner">☕ 特約小店</option></select></label><label>季節篩選<select id="seasonFilter"><option value="all">全部季節</option><option value="春季">春季</option><option value="夏季">夏季</option><option value="秋季">秋季</option><option value="冬季">冬季</option></select></label><button id="resetFilters" class="reset-filter-button">重設條件</button></section>
+    <section class="sidebar-section"><div class="points-row"><div><span>感性點數</span><strong id="pointsValue">0 Pts</strong></div><div class="level-badge" id="levelTitle">街角路人</div></div><h3>成就徽章牆</h3><div class="badge-grid"><div class="achievement-badge" data-badge="first"><span>🌷</span><strong>初次捕捉浪漫</strong><small>紀錄第 1 個街角</small></div><div class="achievement-badge" data-badge="street"><span>🍜</span><strong>路邊攤美學家</strong><small>紀錄路邊攤</small></div><div class="achievement-badge" data-badge="flower"><span>🌸</span><strong>花季配色師</strong><small>紀錄花朵街角</small></div><div class="achievement-badge" data-badge="light"><span>☀️</span><strong>追光者</strong><small>使用照片光影模擬</small></div></div></section>
+    <section class="sidebar-section sidebar-hidden-section"><button id="sidebarHiddenButton" class="sidebar-hidden-button" type="button">已隱藏地點 (0)</button></section>
   </aside>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <div class="modal" id="loginModal"><div class="modal-card login-card"><button class="close-button" id="closeLogin">×</button><h2>開始探索感性街角</h2><p>輸入暱稱即可體驗登入。</p><input id="nicknameInput" class="nickname-input" placeholder="你的暱稱"><div class="modal-actions"><button id="guestLogin" class="modal-cancel">以訪客身分略過</button><button id="nicknameLogin" class="modal-confirm">登入／體驗</button></div></div></div>
+  <div class="achievement-toast" id="achievementToast"><div class="toast-icon">🏅</div><div><strong id="toastTitle">成就解鎖</strong><div id="toastText"></div></div></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1.9.4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=1.0.1"></script>
 </body>
 </html>
