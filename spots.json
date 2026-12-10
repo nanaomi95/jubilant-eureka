@@ -1,50 +1,7 @@
 [
-  {
-    "id": "tw-taichung-greenway",
-    "country": "台灣",
-    "city": "台中",
-    "name": "綠川光影步道",
-    "lat": 24.1383,
-    "lng": 120.684,
-    "season": "春季",
-    "time": "傍晚（17:30–18:30）",
-    "angle": "面向河道與沿岸玻璃外牆，使用低角度收納倒影；保留一側老屋立面作為前景。",
-    "note": "城市從白天轉入夜晚的柔軟時刻，水面與街燈在暮色中彼此呼應。"
-  },
-  {
-    "id": "tw-taipei-dihua",
-    "country": "台灣",
-    "city": "台北",
-    "name": "迪化街老屋街景",
-    "lat": 25.0567,
-    "lng": 121.5089,
-    "season": "冬季",
-    "time": "清晨（07:30–09:00）",
-    "angle": "站在騎樓下方，以順光拍攝紅磚立面；向上保留 45 度屋簷線條。",
-    "note": "木窗、布簾與清晨的藍灰色天空，記錄一座城市尚未醒透的安靜。"
-  },
-  {
-    "id": "jp-kyoto-philosopher",
-    "country": "日本",
-    "city": "京都",
-    "name": "哲學之道",
-    "lat": 35.0271,
-    "lng": 135.7958,
-    "season": "春季",
-    "time": "清晨（06:30–08:00）",
-    "angle": "沿水渠以斜向構圖，櫻樹枝條從畫面左側延伸入境，避開正中央的人流。",
-    "note": "櫻瓣偶爾落在運河上，晨霧把遠處的山形化作一層淡淡的記憶。"
-  },
-  {
-    "id": "kr-seoul-bukchon",
-    "country": "韓國",
-    "city": "首爾",
-    "name": "北村韓屋村",
-    "lat": 37.5824,
-    "lng": 126.983,
-    "season": "秋季",
-    "time": "黃金時刻（16:30–17:30）",
-    "angle": "由坡道俯拍瓦屋群，側光讓屋簷陰影與紅葉層次清晰。",
-    "note": "傳統屋瓦與現代天際線彼此交錯，秋日餘光在安靜街巷裡拉出時間的厚度。"
-  }
+  {"id":"tamsui-sunset","name":"淡水夕照","country":"台灣","city":"新北市淡水","lat":25.1697,"lng":121.4407,"season":"秋季","time":"黃昏","angle":"側逆光","note":"河岸夕照與水面反光層次豐富","photo":null},
+  {"id":"alishan-morning","name":"阿里山晨霧","country":"台灣","city":"嘉義阿里山","lat":23.5107,"lng":120.8138,"season":"冬季","time":"清晨","angle":"斜射柔光","note":"晨霧中的低角度光線","photo":null},
+  {"id":"kiyomizu","name":"清水寺","country":"日本","city":"京都","lat":34.9949,"lng":135.7850,"season":"春季","time":"上午","angle":"側光","note":"櫻景與木構建築","photo":null},
+  {"id":"fushimi-inari","name":"伏見稻荷","country":"日本","city":"京都","lat":34.9671,"lng":135.7727,"season":"秋季","time":"黃昏","angle":"逆光","note":"朱紅鳥居於斜光中","photo":null},
+  {"id":"haeundae","name":"釜山海雲台","country":"韓國","city":"釜山","lat":35.1587,"lng":129.1604,"season":"冬季","time":"傍晚","angle":"側逆光","note":"海岸線與夕陽","photo":null}
 ]
