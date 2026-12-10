@@ -13,14 +13,7 @@
       <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
       <button type="submit" aria-label="搜尋">⌕</button>
     </form>
-    <div class="season-chips" id="themeChips">
-      <button class="season-chip active" data-theme="all">全部</button>
-      <button class="season-chip" data-theme="flower">🌸 花朵</button>
-      <button class="season-chip" data-theme="street">🍜 台味路邊攤</button>
-      <button class="season-chip" data-theme="night">🌙 夜景</button>
-      <button class="season-chip" data-theme="partner">☕ 特約小店</button>
-      <button class="season-chip" data-theme="daily">☀️ 日常光影</button>
-    </div>
+    <button id="menuButton" class="menu-button" type="button" aria-label="開啟探索選單">☰</button>
   </div>
 
   <div id="map" aria-label="感性地標地圖"></div>
@@ -102,6 +95,72 @@
       <div id="modalAngles">方位角：—　仰角：—</div>
     </div>
   </div>
+
+  <div class="modal" id="loginModal" role="dialog" aria-modal="true">
+    <div class="modal-card login-card">
+      <button class="close-button" id="closeLogin" type="button" aria-label="關閉">×</button>
+      <h2>開始探索感性街角</h2>
+      <p>輸入暱稱即可一鍵體驗模擬登入。</p>
+      <input id="nicknameInput" class="nickname-input" type="text" placeholder="你的暱稱">
+      <div class="modal-actions">
+        <button id="guestLogin" class="modal-cancel" type="button">以訪客身分略過</button>
+        <button id="nicknameLogin" class="modal-confirm" type="button">登入／體驗</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="achievement-toast" id="achievementToast" role="status" aria-live="polite">
+    <div class="toast-icon">🏅</div>
+    <div><strong id="toastTitle">成就解鎖</strong><div id="toastText"></div></div>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="explore-sidebar" id="exploreSidebar" aria-label="感性探索選單">
+    <button class="sidebar-close" id="sidebarClose" type="button" aria-label="關閉選單">×</button>
+
+    <section class="sidebar-section account-section">
+      <div class="account-status">
+        <span class="account-avatar">訪</span>
+        <div><strong id="accountName">訪客探索模式</strong><div class="account-subtitle">免登入即可使用</div></div>
+      </div>
+      <button id="openLogin" class="account-button" type="button">登入 / 註冊</button>
+    </section>
+
+    <section class="sidebar-section">
+      <h3>自由條件篩選</h3>
+      <label>主題篩選
+        <select id="themeFilter">
+          <option value="all">全部主題</option>
+          <option value="flower">🌸 花朵</option>
+          <option value="street">🍜 台味路邊攤</option>
+          <option value="night">🌙 夜景</option>
+          <option value="daily">☀️ 日常光影</option>
+          <option value="partner">☕ 特約小店</option>
+        </select>
+      </label>
+      <label>季節篩選
+        <select id="seasonFilter">
+          <option value="all">全部季節</option>
+          <option value="春季">春季</option>
+          <option value="夏季">夏季</option>
+          <option value="秋季">秋季</option>
+          <option value="冬季">冬季</option>
+        </select>
+      </label>
+      <button id="resetFilters" class="reset-filter-button" type="button">重設條件</button>
+    </section>
+
+    <section class="sidebar-section achievements-section">
+      <div class="points-row"><div><span>感性點數</span><strong id="pointsValue">0 Pts</strong></div><div class="level-badge" id="levelTitle">街角路人</div></div>
+      <h3>成就徽章牆</h3>
+      <div class="badge-grid">
+        <div class="achievement-badge" data-badge="first"><span>🌷</span><strong>初次捕捉浪漫</strong><small>紀錄第 1 個街角</small></div>
+        <div class="achievement-badge" data-badge="street"><span>🍜</span><strong>路邊攤美學家</strong><small>紀錄路邊攤</small></div>
+        <div class="achievement-badge" data-badge="flower"><span>🌸</span><strong>花季配色師</strong><small>紀錄花朵街角</small></div>
+        <div class="achievement-badge" data-badge="light"><span>☀️</span><strong>追光者</strong><small>使用照片光影模擬</small></div>
+      </div>
+    </section>
+  </aside>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>

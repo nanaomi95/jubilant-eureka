@@ -1,162 +1,61 @@
 const map=L.map('map',{zoomControl:true,minZoom:2}).setView([23.9738,120.9820],7);
-
-/* ===== 底圖圖層 ===== */
-const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap',maxZoom:19});
-const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri, Maxar, Earthstar',maxZoom:19});
-street.addTo(map);
+const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
+const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'});street.addTo(map);
 L.control.layers({'平面街道':street,'衛星實景':satellite},null,{position:'topright',collapsed:true}).addTo(map);
 
-/* ===== 資料與狀態 ===== */
-const CUSTOM_KEY='sensibility-map-custom-spots-v1';
-const HIDDEN_KEY='hiddenSpots';
-const DELETED_KEY='deletedIds';
-let defaultSpots=[],customSpots=[],hiddenSpots=[],markers=[],activeTheme='all';
-let recordMode=false,draft=null,draftMarker=null,currentSpot=null,locationMarker=null,locationCircle=null;
-try{customSpots=JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]')}catch{customSpots=[]}
-try{hiddenSpots=JSON.parse(localStorage.getItem(HIDDEN_KEY)||'[]')}catch{hiddenSpots=[]}
+const CUSTOM='sensibility-map-custom-spots-v1',HIDDEN='hiddenSpots',DELETED='deletedIds',PROGRESS='sensibility-progress-v1';
+let defaults=[],customs=[],hidden=[],markers=[],theme='all',season='all',recordMode=false,draft=null,draftMarker=null,currentSpot=null,gpsMarker=null,gpsCircle=null;
+try{customs=JSON.parse(localStorage.getItem(CUSTOM)||'[]')}catch{customs=[]}try{hidden=JSON.parse(localStorage.getItem(HIDDEN)||'[]')}catch{hidden=[]}let progress={points:0,badges:{}};try{progress={points:0,badges:{},...JSON.parse(localStorage.getItem(PROGRESS)||'{}')}}catch{}
+const ids=()=>{try{return JSON.parse(localStorage.getItem(DELETED)||'[]')}catch{return[]}};
+const visible=()=>[...defaults,...customs].filter(s=>!hidden.some(h=>h.id===s.id)&&!ids().includes(s.id));
+const filtered=()=>visible().filter(s=>(theme==='all'||s.theme===theme)&&(season==='all'||(s.season||'').includes(season)));
 
-function deletedIds(){try{return JSON.parse(localStorage.getItem(DELETED_KEY)||'[]')}catch{return[]}}
-function saveCustom(){localStorage.setItem(CUSTOM_KEY,JSON.stringify(customSpots))}
-function saveHidden(){localStorage.setItem(HIDDEN_KEY,JSON.stringify(hiddenSpots))}
-function allVisibleSpots(){return [...defaultSpots,...customSpots].filter(s=>!hiddenSpots.some(h=>h.id===s.id)&&!deletedIds().includes(s.id))}
-function filteredSpots(){const visible=allVisibleSpots();return activeTheme==='all'?visible:visible.filter(s=>s.theme===activeTheme)}
+function icon(s){const c={flower:['🌸','flower'],street:['🍜','street'],night:['🌙','night'],daily:['☀️','daily'],partner:['☕','partner']}[s.theme]||['☀️','daily'];const badge=s.theme==='partner'||s.partner?'<span class="partner-badge">合作</span>':'';return L.divIcon({className:'',iconSize:[42,42],iconAnchor:[21,42],popupAnchor:[0,-42],html:`<div class="theme-marker-wrap ${c[1]}"><span>${c[0]}</span>${badge}</div>`})}
+function outfit(color){const m={bougainvillea:['洋紅九重葛穿搭建議','米白、淺丹寧或燕麥色可柔化花牆。'],cassia:['金黃阿勃勒穿搭建議','白色、天空藍或薄荷綠清新亮麗。'],chinaberry:['淡紫苦楝穿搭建議','灰藍、奶茶或深炭色柔和搭配。'],snow:['雪白流蘇穿搭建議','米白、霧藕粉或淺灰綠襯托雪白花瓣。']};return m[color]||['花朵穿搭建議','米白、淺丹寧或燕麥色適合花牆。']}
+function distance(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),p=rad(a.lat),q=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dLng/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
+function partners(s){const near=visible().filter(p=>p.theme==='partner'&&p.id!==s.id).map(p=>({...p,distance:distance(s,p)})).filter(p=>p.distance<=1).sort((a,b)=>a.distance-b.distance);if(!near.length)return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div class="no-partner">附近 1 公里內暫無特約店家</div></div>';return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${near.map(p=>`<div class="partner-item"><span class="partner-name">☕ ${p.name}</span><span class="partner-distance">約 ${p.distance<.1?(p.distance*1000).toFixed(0)+'公尺':p.distance.toFixed(2)+'公里'}</span><span class="partner-offer">合作優惠：${p.offer||'出示地圖享優惠'}</span></div>`).join('')}</div>`}
+function card(s){const photo=s.photo?`<div class="film-card-photo-frame" data-light="true"><img class="film-card-photo" src="${s.photo}" alt="${s.name}"></div>`:'';let style='';if(s.theme==='flower'&&s.flowerColor){const o=outfit(s.flowerColor);style=`<div class="outfit-card"><strong>${o[0]}</strong><br>${o[1]}</div>`}return `<article class="film-card">${photo}<div class="film-card-body"><h2>${s.name}</h2><div class="place">${s.country||''} · ${s.city||''}</div><dl><dt>推薦季節</dt><dd>${s.season||'未指定'}</dd><dt>黃金時間</dt><dd>${s.goldenTime||s.time||'未指定'}</dd><dt>感性筆記</dt><dd>${s.note||'尚無筆記'}</dd></dl>${style}${s.photo?'<button class="light-button" data-light="true">進入光影模擬</button>':''}${partners(s)}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`}
+function renderMarkers(){markers.forEach(m=>m.remove());markers=[];filtered().forEach(s=>{const m=L.marker([s.lat,s.lng],{icon:icon(s)}).bindPopup(card(s),{maxWidth:280}).addTo(map);m.sensibilitySpot=s;m.on('click',()=>{currentSpot=s;map.setView([s.lat,s.lng],15,{animate:true,duration:.8})});markers.push(m)})}
 
-/* ===== 主題圖釘 ===== */
-function markerIconFor(spot){
-  const config={
-    flower:{icon:'🌸',theme:'flower'},
-    street:{icon:'🍜',theme:'street'},
-    night:{icon:'🌙',theme:'night'},
-    daily:{icon:'☀️',theme:'daily'},
-    partner:{icon:'☕',theme:'partner'}
-  };
-  const item=config[spot.theme]||config.daily;
-  const badge=spot.theme==='partner'||spot.partner?'<span class="partner-badge">合作</span>':'';
-  return L.divIcon({className:'',iconSize:[42,42],iconAnchor:[21,42],popupAnchor:[0,-42],html:`<div class="theme-marker-wrap ${item.theme}"><span>${item.icon}</span>${badge}</div>`});
-}
+async function init(){const r=await fetch('spots.json');defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
 
-/* ===== 花朵穿搭建議 ===== */
-function outfitSuggestion(color){
-  return {
-    bougainvillea:{title:'洋紅九重葛穿搭建議',text:'米白、淺丹寧或燕麥色可柔化鮮豔花牆，建議搭小面積深藍。'},
-    cassia:{title:'金黃阿勃勒穿搭建議',text:'推薦白色、天空藍或薄荷綠，讓金黃色花景更加清新明亮。'},
-    chinaberry:{title:'淡紫苦楝穿搭建議',text:'適合灰藍、奶茶或深炭色，上身可保留一點柔粉灰。'},
-    snow:{title:'雪白流蘇穿搭建議',text:'日系米白、霧藕粉或淺灰綠能襯托雪白花瓣的柔亮質感。'}
-  }[color]||{title:'花朵穿搭建議',text:'米白、淺丹寧或燕麥色適合多數花牆。'};
-}
+// Google 搜尋與 Drawer 篩選
+document.getElementById('placeSearchForm').addEventListener('submit',async e=>{e.preventDefault();const q=document.getElementById('placeSearchInput').value.trim();if(!q)return;const m=visible().find(s=>s.name.includes(q)||`${s.name} ${s.city||''}`.includes(q));if(m){currentSpot=m;map.flyTo([m.lat,m.lng],15,{duration:.9});setTimeout(()=>markers.find(x=>Math.abs(x.getLatLng().lat-m.lat)<.00001)?.openPopup(),700);return}try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0])map.flyTo([+a[0].lat,+a[0].lon],15,{duration:1})}catch{}});
+function openSidebar(){document.getElementById('exploreSidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('open')}function closeSidebar(){document.getElementById('exploreSidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open')}
+document.getElementById('menuButton').onclick=openSidebar;document.getElementById('sidebarClose').onclick=closeSidebar;document.getElementById('sidebarOverlay').onclick=closeSidebar;map.on('click',()=>closeSidebar());
+document.getElementById('themeFilter').onchange=e=>{theme=e.target.value;renderMarkers()};document.getElementById('seasonFilter').onchange=e=>{season=e.target.value;renderMarkers()};document.getElementById('resetFilters').onclick=()=>{theme='all';season='all';document.getElementById('themeFilter').value='all';document.getElementById('seasonFilter').value='all';renderMarkers()};
 
-/* ===== 合作店家距離 ===== */
-function distanceKm(a,b){
-  const rad=x=>x*Math.PI/180;
-  const dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng);
-  const lat1=rad(a.lat),lat2=rad(b.lat);
-  const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
-  return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
-}
+// 卡片、導航、刪除、回收桶
+map.on('popupopen',e=>{if(e.popup._source?.sensibilitySpot)currentSpot=e.popup._source.sensibilitySpot;const el=e.popup.getElement();el?.querySelector('[data-navigate]')?.addEventListener('click',()=>openNavigation(currentSpot));el?.querySelector('[data-delete]')?.addEventListener('click',()=>hideSpot(currentSpot));el?.querySelector('[data-light]')?.addEventListener('click',()=>openLight(currentSpot))});
+function openNavigation(s){if(!s)return;document.getElementById('navigationModal').classList.add('open');document.getElementById('navigationConfirm').onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`,'_blank','noopener')}document.getElementById('navigationCancel').onclick=()=>document.getElementById('navigationModal').classList.remove('open');document.getElementById('navigationModal').onclick=e=>{if(e.target.id==='navigationModal')e.currentTarget.classList.remove('open')};
+function updateHiddenButton(){document.getElementById('hiddenButton').textContent=`已隱藏地點 (${hidden.length})`}
+function hideSpot(s){if(!s||!confirm(`確定隱藏「${s.name}」？可在回收桶復原。`))return;hidden.push({...s});localStorage.setItem(HIDDEN,JSON.stringify(hidden));if(s.custom){customs=customs.filter(x=>x.id!==s.id);localStorage.setItem(CUSTOM,JSON.stringify(customs))}else{const v=ids();if(!v.includes(s.id))localStorage.setItem(DELETED,JSON.stringify([...v,s.id]))}map.closePopup();renderMarkers();updateHiddenButton();renderHiddenList()}
+function renderHiddenList(){const box=document.getElementById('hiddenList');box.innerHTML='';if(!hidden.length){box.innerHTML='<p>目前沒有隱藏地點。</p>';return}hidden.forEach(s=>{const el=document.createElement('div');el.className='hidden-item';el.innerHTML=`${s.photo?`<img class="hidden-thumb" src="${s.photo}">`:'<div class="hidden-thumb"></div>'}<div><strong>${s.name}</strong><div style="font-size:12px;color:#777">${s.country||''} · ${s.city||''}</div></div><button data-restore="${s.id}">復原</button>`;box.appendChild(el)})}
+function restoreSpot(id){const s=hidden.find(x=>x.id===id);if(!s)return;hidden=hidden.filter(x=>x.id!==id);localStorage.setItem(HIDDEN,JSON.stringify(hidden));localStorage.setItem(DELETED,JSON.stringify(ids().filter(x=>x!==id)));if(s.custom&&!customs.some(x=>x.id===id)){customs.push(s);localStorage.setItem(CUSTOM,JSON.stringify(customs))}renderMarkers();renderHiddenList();updateHiddenButton()}
+document.getElementById('hiddenButton').onclick=()=>{renderHiddenList();document.getElementById('hiddenModal').classList.add('open')};document.getElementById('closeHidden').onclick=()=>document.getElementById('hiddenModal').classList.remove('open');document.getElementById('hiddenModal').onclick=e=>{if(e.target.id==='hiddenModal')e.currentTarget.classList.remove('open')};document.getElementById('hiddenList').addEventListener('click',e=>{const b=e.target.closest('[data-restore]');if(b)restoreSpot(b.dataset.restore)});document.getElementById('clearHidden').onclick=()=>{if(confirm('確定清空已隱藏清單？')){const customIds=new Set(hidden.filter(s=>s.custom).map(s=>s.id));customs=customs.filter(s=>!customIds.has(s.id));localStorage.setItem(CUSTOM,JSON.stringify(customs));hidden=[];localStorage.setItem(HIDDEN,'[]');renderMarkers();renderHiddenList();updateHiddenButton()}};
 
-function partnerSectionFor(spot){
-  const partners=allVisibleSpots().filter(s=>s.theme==='partner'&&s.id!==spot.id);
-  const nearby=partners.map(p=>({...p,distance:distanceKm(spot,p)})).filter(p=>p.distance<=1).sort((a,b)=>a.distance-b.distance);
-  if(!nearby.length)return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div class="no-partner">附近 1 公里內暫無特約合作店家</div></div>';
-  return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${nearby.map(p=>`<div class="partner-item"><span class="partner-name">☕ ${p.name}</span><span class="partner-distance">約 ${p.distance<0.1?(p.distance*1000).toFixed(0)+' 公尺':p.distance.toFixed(2)+' 公里'}</span><span class="partner-offer">合作優惠：${p.offer||'出示地圖享優惠'}</span></div>`).join('')}</div>`;
-}
+// 紀錄街角與反向地理編碼
+let draftLocation=null;
+async function reverseGeocode(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,{headers:{'Accept-Language':'zh-TW'}});const j=await r.json(),a=j.address||{};const country=document.querySelector('[name="country"]'),city=document.querySelector('[name="city"]');if(a.country)country.value=a.country;const name=a.city||a.town||a.village||a.municipality||a.county||a.state;if(name)city.value=name}catch{}}
+function resizePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1200/im.width,800/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
+function analyzePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=96;c.height=96;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,96,96);const p=ctx.getImageData(0,0,96,96).data;let green=0,lum=0,sq=0,n=0;for(let i=0;i<p.length;i+=16){const rr=p[i],g=p[i+1],b=p[i+2];if(g>rr*1.12&&g>b*1.08)green++;const v=(rr+g+b)/3;lum+=v;sq+=v*v;n++}const mean=lum/n,contrast=Math.sqrt(Math.max(0,sq/n-mean*mean));resolve(green/n>.16?'tree':contrast>48?'building':'open')};im.src=r.result};r.readAsDataURL(file)})}
+const themeSelect=document.getElementById('themeSelect'),flowerFields=document.getElementById('flowerFields'),flowerSelect=document.querySelector('[name="flowerColor"]');function updateOutfit(){const o=outfit(flowerSelect.value);document.getElementById('outfitPreview').innerHTML=`<strong>${o[0]}</strong><br>${o[1]}`}
+themeSelect.onchange=()=>{const yes=themeSelect.value==='flower';flowerFields.hidden=!yes;document.getElementById('outfitPreview').hidden=!yes;if(yes)updateOutfit()};flowerSelect.onchange=updateOutfit;
+document.getElementById('recordButton').onclick=()=>{recordMode=true;draftLocation=null;document.getElementById('selectionBanner').classList.add('active');document.getElementById('recordPanel').classList.add('open')};document.getElementById('closeRecord').onclick=()=>{recordMode=false;document.getElementById('selectionBanner').classList.remove('active');document.getElementById('recordPanel').classList.remove('open');if(draftMarker){map.removeLayer(draftMarker);draftMarker=null}};
+map.on('click',e=>{if(!recordMode)return;draftLocation={lat:e.latlng.lat,lng:e.latlng.lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draftLocation.lat,draftLocation.lng],{icon:icon({theme:'daily'})}).addTo(map);map.setView([draftLocation.lat,draftLocation.lng],15,{animate:true});reverseGeocode(draftLocation.lat,draftLocation.lng)});
+document.getElementById('recordSearchButton').onclick=async()=>{const q=document.getElementById('recordPlaceSearch').value.trim();if(!q)return;const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0]){draftLocation={lat:+a[0].lat,lng:+a[0].lon};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draftLocation.lat,draftLocation.lng],{icon:icon({theme:'daily'})}).addTo(map);map.setView([draftLocation.lat,draftLocation.lng],15,{animate:true});reverseGeocode(draftLocation.lat,draftLocation.lng)}};
+document.getElementById('recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!draftLocation)return alert('請先選定地圖位置或搜尋地名');const fd=new FormData(e.currentTarget),file=document.getElementById('recordPhoto').files[0];let photo='',shadow='open';if(file){photo=await resizePhoto(file);shadow=await analyzePhoto(file)}const s={id:`custom-${Date.now()}`,name:fd.get('name'),country:fd.get('country'),city:fd.get('city'),theme:fd.get('theme'),flowerColor:fd.get('theme')==='flower'?fd.get('flowerColor'):null,season:fd.get('season'),goldenTime:fd.get('goldenTime'),note:fd.get('note'),lat:draftLocation.lat,lng:draftLocation.lng,photo,shadowType:shadow,custom:true};customs.push(s);localStorage.setItem(CUSTOM,JSON.stringify(customs));unlockAchievement('first','初次捕捉浪漫','完成第 1 個街角紀錄',20);if(s.theme==='street')unlockAchievement('street','路邊攤美學家','紀錄路邊攤',30);if(s.theme==='flower')unlockAchievement('flower','花季配色師','紀錄花朵街角',30);if(draftMarker)map.removeLayer(draftMarker);draftMarker=null;draftLocation=null;recordMode=false;e.currentTarget.reset();document.getElementById('recordPanel').classList.remove('open');document.getElementById('selectionBanner').classList.remove('active');renderMarkers();map.setView([s.lat,s.lng],15,{animate:true})});
 
-/* ===== 資訊卡片 ===== */
-function cardFor(spot){
-  const photo=spot.photo?`<div class="film-card-photo-frame" data-light="true"><img class="film-card-photo" src="${spot.photo}" alt="${spot.name}"></div>`:'';
-  let outfit='';
-  if(spot.theme==='flower'&&spot.flowerColor){const suggestion=outfitSuggestion(spot.flowerColor);outfit=`<div class="outfit-card"><strong>${suggestion.title}</strong><br>${suggestion.text}</div>`}
-  return `<article class="film-card">${photo}<div class="film-card-body"><h2>${spot.name}</h2><div class="place">${spot.country||''} · ${spot.city||''}</div><dl><dt>推薦季節</dt><dd>${spot.season||'未指定'}</dd><dt>黃金時間</dt><dd>${spot.goldenTime||spot.time||'未指定'}</dd><dt>感性筆記</dt><dd>${spot.note||'尚無筆記'}</dd></dl>${outfit}${spot.photo?'<button class="light-button" data-light="true">進入光影模擬</button>':''}${partnerSectionFor(spot)}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`;
-}
+// GPS、光影與成就
+document.getElementById('locateButton').onclick=()=>{if(!navigator.geolocation){fallbackLocation();return}navigator.geolocation.getCurrentPosition(p=>showLocation(p.coords.latitude,p.coords.longitude,p.coords.accuracy),fallbackLocation,{enableHighAccuracy:true,timeout:10000,maxAge:60000})};function fallbackLocation(){showLocation(24.147736,120.673648,80)}function showLocation(lat,lng,accuracy){map.flyTo([lat,lng],16,{duration:1.2});if(gpsCircle)map.removeLayer(gpsCircle);if(gpsMarker)map.removeLayer(gpsMarker);gpsCircle=L.circle([lat,lng],{radius:Math.max(accuracy||18,18),color:'#1a73e8',fillColor:'#4285f4',fillOpacity:.16,weight:2}).addTo(map);gpsMarker=L.circleMarker([lat,lng],{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(recordMode){draftLocation={lat,lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([lat,lng],{icon:icon({theme:'daily'})}).addTo(map);reverseGeocode(lat,lng)}}
+let modalSpot=null;const lightModal=document.getElementById('lightModal'),modalDate=document.getElementById('modalDate'),modalTime=document.getElementById('modalTime');const today=new Date();modalDate.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+function openLight(s){if(!s)return;unlockAchievement('light','追光者','使用照片光影模擬',25);modalSpot=s;document.getElementById('modalPhoto').src=s.photo||'';lightModal.classList.add('open');updateLight()}
+function updateLight(){if(!modalSpot)return;const minutes=+modalTime.value;document.getElementById('modalTimeValue').textContent=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;const [y,m,d]=modalDate.value.split('-').map(Number),p=SunCalc.getPosition(new Date(y,m-1,d,Math.floor(minutes/60),minutes%60),modalSpot.lat,modalSpot.lng),alt=p.altitude*180/Math.PI,az=(p.azimuth*180/Math.PI+360)%360;document.getElementById('modalAngles').textContent=`方位角：${az.toFixed(1)}°　仰角：${alt.toFixed(1)}°`;const overlay=document.getElementById('lightOverlay'),shadow=document.getElementById('shadowLayer'),shift=az/360*160-80;let tint='rgba(255,255,255,0)',opacity=.18;if(alt<-6||minutes>=1050){tint='rgba(35,48,92,.58)';opacity=.72}else if(minutes<=480||minutes>=990){tint='rgba(255,145,72,.38)';opacity=.55}else if(alt>=55){tint='rgba(255,250,220,.12)';opacity=.24}overlay.style.background=tint;shadow.style.opacity=opacity;const type=modalSpot.shadowType||'open';if(type==='tree'){shadow.style.background=`radial-gradient(circle at ${50+shift/3}% 42%,transparent 0 5%,rgba(20,31,20,.68) 6% 9%,transparent 10% 14%,rgba(20,31,20,.55) 15% 20%,transparent 21%)`;shadow.style.transform=`translateX(${shift*.35}px) scale(${1+Math.max(0,55-alt)/120})`}else if(type==='building'){shadow.style.background='linear-gradient(115deg,rgba(12,18,20,.75) 0 32%,transparent 32% 58%,rgba(12,18,20,.38) 58% 72%,transparent 72%)';shadow.style.transform=`translateX(${shift*.8}px) rotate(${-18+az/10}deg)`}else{shadow.style.background='radial-gradient(circle at 50% 18%,rgba(255,255,255,.12),transparent 58%)';shadow.style.transform=`translateX(${shift*.18}px)`}}
+modalDate.oninput=updateLight;modalTime.oninput=updateLight;document.getElementById('closeLight').onclick=()=>lightModal.classList.remove('open');lightModal.onclick=e=>{if(e.target===lightModal)lightModal.classList.remove('open')};
 
-/* ===== 地圖圖釘 ===== */
-function renderMarkers(){
-  markers.forEach(marker=>marker.remove());markers=[];
-  filteredSpots().forEach(spot=>{
-    const marker=L.marker([spot.lat,spot.lng],{icon:markerIconFor(spot)}).bindPopup(cardFor(spot),{maxWidth:280,className:'sensibility-popup'}).addTo(map);
-    marker.sensibilitySpot=spot;
-    marker.on('click',()=>{currentSpot=spot;map.setView([spot.lat,spot.lng],15,{animate:true,duration:.8});marker.getElement()?.classList.add('active-marker')});
-    markers.push(marker);
-  });
-}
-
-/* ===== 初始資料 ===== */
-async function init(){
-  const response=await fetch('spots.json');
-  const spots=await response.json();
-  defaultSpots=spots.map(spot=>({...spot,goldenTime:spot.time||spot.goldenTime||'',shadowType:'open'}));
-  renderMarkers();updateHiddenButton();
-}
-
-/* ===== 主題篩選與搜尋 ===== */
-const themeNames={flower:'花朵',street:'台味路邊攤',night:'夜景',partner:'特約小店',daily:'日常光影'};
-document.querySelectorAll('.season-chip').forEach(chip=>chip.addEventListener('click',()=>{
-  document.querySelectorAll('.season-chip').forEach(item=>item.classList.remove('active'));
-  chip.classList.add('active');activeTheme=chip.dataset.theme;renderMarkers();
-}));
-
-document.getElementById('placeSearchForm').addEventListener('submit',async event=>{
-  event.preventDefault();
-  const query=document.getElementById('placeSearchInput').value.trim();if(!query)return;
-  const match=allVisibleSpots().find(spot=>spot.name.includes(query)||`${spot.name} ${spot.city||''} ${spot.country||''}`.includes(query));
-  if(match){currentSpot=match;map.flyTo([match.lat,match.lng],15,{duration:.9});setTimeout(()=>markers.find(marker=>Math.abs(marker.getLatLng().lat-match.lat)<0.00001&&Math.abs(marker.getLatLng().lng-match.lng)<0.00001)?.openPopup(),700);return}
-  try{const response=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,{headers:{'Accept-Language':'zh-TW'}});const results=await response.json();if(results[0])map.flyTo([Number(results[0].lat),Number(results[0].lon)],15,{duration:1})}catch(error){console.warn(error)}
-});
-
-/* ===== 資訊卡片操作 ===== */
-map.on('popupopen',event=>{
-  if(event.popup._source?.sensibilitySpot)currentSpot=event.popup._source.sensibilitySpot;
-  const element=event.popup.getElement();
-  element?.querySelector('[data-navigate]')?.addEventListener('click',()=>openNavigation(currentSpot));
-  element?.querySelector('[data-delete]')?.addEventListener('click',()=>hideSpot(currentSpot));
-  element?.querySelector('[data-light]')?.addEventListener('click',()=>openLightModal(currentSpot));
-});
-
-function openNavigation(spot){if(!spot)return;document.getElementById('navigationModal').classList.add('open');document.getElementById('navigationConfirm').onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`,'_blank','noopener')}
-document.getElementById('navigationCancel').onclick=()=>document.getElementById('navigationModal').classList.remove('open');
-document.getElementById('navigationModal').onclick=event=>{if(event.target.id==='navigationModal')event.currentTarget.classList.remove('open')};
-
-/* ===== 隱藏清單與復原 ===== */
-function updateHiddenButton(){document.getElementById('hiddenButton').textContent=`已隱藏地點 (${hiddenSpots.length})`}
-function hideSpot(spot){if(!spot)return;if(confirm(`確定要隱藏「${spot.name}」嗎？可在回收桶復原。`)){hiddenSpots.push({...spot});saveHidden();if(spot.custom){customSpots=customSpots.filter(item=>item.id!==spot.id);saveCustom()}else{const ids=deletedIds();if(!ids.includes(spot.id))localStorage.setItem(DELETED_KEY,JSON.stringify([...ids,spot.id]))}map.closePopup();renderMarkers();updateHiddenButton();renderHiddenList()}}
-function renderHiddenList(){const box=document.getElementById('hiddenList');box.innerHTML='';if(!hiddenSpots.length){box.innerHTML='<p>目前沒有隱藏地點。</p>';return}hiddenSpots.forEach(spot=>{const item=document.createElement('div');item.className='hidden-item';item.innerHTML=`${spot.photo?`<img class="hidden-thumb" src="${spot.photo}" alt="">`:'<div class="hidden-thumb"></div>'}<div><strong>${spot.name}</strong><div style="font-size:12px;color:#777">${spot.country||''} · ${spot.city||''}</div></div><button data-restore="${spot.id}">復原</button>`;box.appendChild(item)})}
-function restoreSpot(id){const restored=hiddenSpots.find(spot=>spot.id===id);if(!restored)return;hiddenSpots=hiddenSpots.filter(spot=>spot.id!==id);saveHidden();localStorage.setItem(DELETED_KEY,JSON.stringify(deletedIds().filter(value=>value!==id)));if(restored.custom&&!customSpots.some(spot=>spot.id===id)){customSpots.push(restored);saveCustom()}updateHiddenButton();renderHiddenList();renderMarkers()}
-document.getElementById('hiddenButton').onclick=()=>{renderHiddenList();document.getElementById('hiddenModal').classList.add('open')};
-document.getElementById('closeHidden').onclick=()=>document.getElementById('hiddenModal').classList.remove('open');
-document.getElementById('hiddenModal').onclick=event=>{if(event.target.id==='hiddenModal')event.currentTarget.classList.remove('open')};
-document.getElementById('hiddenList').addEventListener('click',event=>{const button=event.target.closest('[data-restore]');if(button)restoreSpot(button.dataset.restore)});
-document.getElementById('clearHidden').onclick=()=>{if(confirm('確定清空已隱藏清單嗎？')){const customIds=new Set(hiddenSpots.filter(spot=>spot.custom).map(spot=>spot.id));customSpots=customSpots.filter(spot=>!customIds.has(spot.id));saveCustom();hiddenSpots=[];saveHidden();updateHiddenButton();renderHiddenList();renderMarkers()}};
-
-/* ===== 自由選點與新增地點 ===== */
-async function reverseGeocode(lat,lng){try{const response=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,{headers:{'Accept-Language':'zh-TW'}});const result=await response.json(),address=result.address||{};const country=document.querySelector('[name="country"]'),city=document.querySelector('[name="city"]');if(address.country&&country)country.value=address.country;if(address.city||address.town||address.village||address.municipality||address.county||address.state_district||address.state&&city)city.value=address.city||address.town||address.village||address.municipality||address.county||address.state_district||address.state}catch(error){console.warn(error)}}
-function resizePhoto(file){return new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,1200/image.width,800/image.height),canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.82))};image.src=reader.result};reader.readAsDataURL(file)})}
-function analyzePhoto(file){return new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,96,96);const pixels=ctx.getImageData(0,0,96,96).data;let green=0,lum=0,sq=0,n=0;for(let i=0;i<pixels.length;i+=16){const r=pixels[i],g=pixels[i+1],b=pixels[i+2];if(g>r*1.12&&g>b*1.08)green++;const v=(r+g+b)/3;lum+=v;sq+=v*v;n++}const mean=lum/n,contrast=Math.sqrt(Math.max(0,sq/n-mean*mean));resolve(green/n>.16?'tree':contrast>48?'building':'open')};image.src=reader.result};reader.readAsDataURL(file)})}
-
-const themeSelect=document.getElementById('themeSelect');
-const flowerFields=document.getElementById('flowerFields');
-const flowerSelect=document.querySelector('[name="flowerColor"]');
-function updateFlowerPreview(){const suggestion=outfitSuggestion(flowerSelect.value);document.getElementById('outfitPreview').innerHTML=`<strong>${suggestion.title}</strong><br>${suggestion.text}`}
-themeSelect.addEventListener('change',()=>{const isFlower=themeSelect.value==='flower';flowerFields.hidden=!isFlower;document.getElementById('outfitPreview').hidden=!isFlower;if(isFlower)updateFlowerPreview()});
-flowerSelect.addEventListener('change',updateFlowerPreview);
-
-document.getElementById('recordButton').onclick=()=>{recordMode=true;draft=null;document.getElementById('selectionBanner').classList.add('active');document.getElementById('recordPanel').classList.add('open')};
-document.getElementById('closeRecord').onclick=()=>{recordMode=false;document.getElementById('selectionBanner').classList.remove('active');document.getElementById('recordPanel').classList.remove('open');if(draftMarker){map.removeLayer(draftMarker);draftMarker=null}};
-map.on('click',async event=>{if(!recordMode)return;draft={lat:event.latlng.lat,lng:event.latlng.lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIconFor({theme:'daily'})}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});await reverseGeocode(draft.lat,draft.lng)});
-document.getElementById('recordSearchButton').onclick=async()=>{const query=document.getElementById('recordPlaceSearch').value.trim();if(!query)return;const response=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,{headers:{'Accept-Language':'zh-TW'}});const results=await response.json();if(results[0]){draft={lat:Number(results[0].lat),lng:Number(results[0].lon)};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIconFor({theme:'daily'})}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});await reverseGeocode(draft.lat,draft.lng)}};
-
-document.getElementById('recordForm').addEventListener('submit',async event=>{event.preventDefault();if(!draft)return alert('請先點擊地圖或搜尋地名選定位置');const form=new FormData(event.currentTarget),file=document.getElementById('recordPhoto').files[0];let photo='',shadowType='open';if(file){photo=await resizePhoto(file);shadowType=await analyzePhoto(file)}const spot={id:`custom-${Date.now()}`,name:form.get('name'),country:form.get('country'),city:form.get('city'),theme:form.get('theme'),flowerColor:form.get('theme')==='flower'?form.get('flowerColor'):null,season:form.get('season'),goldenTime:form.get('goldenTime'),note:form.get('note'),lat:draft.lat,lng:draft.lng,photo,shadowType,custom:true};customSpots.push(spot);saveCustom();if(draftMarker)map.removeLayer(draftMarker);draftMarker=null;draft=null;recordMode=false;event.currentTarget.reset();document.getElementById('flowerFields').hidden=true;document.getElementById('outfitPreview').hidden=true;document.getElementById('recordPanel').classList.remove('open');document.getElementById('selectionBanner').classList.remove('active');renderMarkers();map.setView([spot.lat,spot.lng],15,{animate:true})});
-
-/* ===== 現在位置 ===== */
-document.getElementById('locateButton').onclick=()=>{if(!navigator.geolocation){fallbackLocation();return}navigator.geolocation.getCurrentPosition(position=>showLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy),fallbackLocation,{enableHighAccuracy:true,timeout:10000,maxAge:60000})};
-function fallbackLocation(){showLocation(24.147736,120.673648,80)}
-function showLocation(lat,lng,accuracy){map.flyTo([lat,lng],16,{duration:1.2});if(locationCircle)map.removeLayer(locationCircle);if(locationMarker)map.removeLayer(locationMarker);locationCircle=L.circle([lat,lng],{radius:Math.max(accuracy||18,18),color:'#1a73e8',fillColor:'#4285f4',fillOpacity:.16,weight:2,interactive:false}).addTo(map);locationMarker=L.circleMarker([lat,lng],{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(recordMode){draft={lat,lng};if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([lat,lng],{icon:markerIconFor({theme:'daily'})}).addTo(map);reverseGeocode(lat,lng)}}
-
-/* ===== SunCalc 全螢幕光影 ===== */
-let modalSpot=null;
-const lightModal=document.getElementById('lightModal'),modalDate=document.getElementById('modalDate'),modalTime=document.getElementById('modalTime');
-const today=new Date();modalDate.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-function openLightModal(spot){if(!spot)return;modalSpot=spot;document.getElementById('modalPhoto').src=spot.photo||'';lightModal.classList.add('open');updateLight()}
-function updateLight(){if(!modalSpot)return;const minutes=Number(modalTime.value);document.getElementById('modalTimeValue').textContent=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;const [year,month,day]=modalDate.value.split('-').map(Number),position=SunCalc.getPosition(new Date(year,month-1,day,Math.floor(minutes/60),minutes%60),modalSpot.lat,modalSpot.lng);const altitude=position.altitude*180/Math.PI,azimuth=(position.azimuth*180/Math.PI+360)%360;document.getElementById('modalAngles').textContent=`方位角：${azimuth.toFixed(1)}°　仰角：${altitude.toFixed(1)}°`;const overlay=document.getElementById('lightOverlay'),shadow=document.getElementById('shadowLayer'),shift=(azimuth/360)*160-80;let tint='rgba(255,255,255,0)',opacity=.18;if(altitude<-6||minutes>=1050){tint='rgba(35,48,92,.58)';opacity=.72}else if(minutes<=480||minutes>=990){tint='rgba(255,145,72,.38)';opacity=.55}else if(altitude>=55){tint='rgba(255,250,220,.12)';opacity=.24}overlay.style.background=tint;shadow.style.opacity=opacity;const type=modalSpot.shadowType||'open';if(type==='tree'){shadow.style.background=`radial-gradient(circle at ${50+shift/3}% 42%,transparent 0 5%,rgba(20,31,20,.68) 6% 9%,transparent 10% 14%,rgba(20,31,20,.55) 15% 20%,transparent 21%)`;shadow.style.transform=`translateX(${shift*.35}px) scale(${1+Math.max(0,55-altitude)/120}) rotate(${azimuth/8}deg)`}else if(type==='building'){shadow.style.background='linear-gradient(115deg,rgba(12,18,20,.75) 0 32%,transparent 32% 58%,rgba(12,18,20,.38) 58% 72%,transparent 72%)';shadow.style.transform=`translateX(${shift*.8}px) rotate(${-18+azimuth/10}deg)`}else{shadow.style.background='radial-gradient(circle at 50% 18%,rgba(255,255,255,.12),transparent 58%)';shadow.style.transform=`translateX(${shift*.18}px)`}}
-modalDate.oninput=updateLight;modalTime.oninput=updateLight;document.getElementById('closeLight').onclick=()=>lightModal.classList.remove('open');lightModal.onclick=event=>{if(event.target===lightModal)lightModal.classList.remove('open')};
+function saveProgress(){localStorage.setItem(PROGRESS,JSON.stringify(progress))}function levelFor(p){return p>=500?'光影收藏家':p>=200?'街角詩人':p>=80?'感性觀察者':'街角路人'}function updateProgressUI(){document.getElementById('pointsValue').textContent=`${progress.points||0} Pts`;document.getElementById('levelTitle').textContent=levelFor(progress.points||0);document.querySelectorAll('.achievement-badge').forEach(b=>b.classList.toggle('unlocked',!!progress.badges?.[b.dataset.badge]))}function unlockAchievement(key,title,text,pts){if(progress.badges?.[key])return;progress.badges[key]=true;progress.points=(progress.points||0)+pts;saveProgress();updateProgressUI();const toast=document.getElementById('achievementToast');document.getElementById('toastTitle').textContent=`成就解鎖｜${title}`;document.getElementById('toastText').textContent=`${text}　+${pts} Pts`;toast.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.classList.remove('show'),4200)}
+function openSidebar(){document.getElementById('exploreSidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('open')}function closeSidebar(){document.getElementById('exploreSidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open')}
+document.getElementById('menuButton').onclick=openSidebar;document.getElementById('sidebarClose').onclick=closeSidebar;document.getElementById('sidebarOverlay').onclick=closeSidebar;
+document.getElementById('openLogin').onclick=()=>document.getElementById('loginModal').classList.add('open');document.getElementById('closeLogin').onclick=()=>document.getElementById('loginModal').classList.remove('open');document.getElementById('loginModal').onclick=e=>{if(e.target.id==='loginModal')e.currentTarget.classList.remove('open')};document.getElementById('guestLogin').onclick=()=>{document.getElementById('accountName').textContent='訪客探索模式';document.querySelector('.account-avatar').textContent='訪';document.getElementById('loginModal').classList.remove('open')};document.getElementById('nicknameLogin').onclick=()=>{const n=document.getElementById('nicknameInput').value.trim();if(!n)return;document.getElementById('accountName').textContent=`${n}的感性探索`;document.querySelector('.account-avatar').textContent=n.slice(0,1);document.getElementById('loginModal').classList.remove('open')};
 
 init();
