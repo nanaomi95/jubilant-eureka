@@ -574,6 +574,8 @@ function initAuth() {
 
 initAuth();
 
+{
 const SUPABASE_URL = 'https://udnogmlroodlrgxefsws.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_I4oosNpbCDBOdLmhEnDzng_BB2wVXij';
+}
 
