@@ -325,3 +325,146 @@
   align-items: center;
   justify-content: center;
 }
+
+/* 確保頂部搜尋框永遠不被側邊欄或大卡片蓋住 */
+.search-wrap {
+  z-index: 1300 !important;
+}
+
+/* 電腦版左側極簡導航列（類似 Google 地圖最左側邊條） */
+.left-rail {
+  display: none;
+}
+@media (min-width: 768px) {
+  .left-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 68px;
+    background: #FAF8F5;
+    border-right: 1px solid #E2DCD0;
+    z-index: 1250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 14px;
+    gap: 16px;
+    box-shadow: 2px 0 12px rgba(45, 42, 36, 0.06);
+  }
+  .rail-btn {
+    background: transparent;
+    border: none;
+    color: #5C5346;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 8px 4px;
+    border-radius: 12px;
+    width: 56px;
+  }
+  .rail-btn span {
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .rail-btn:hover {
+    background: #EFECE4;
+  }
+  /* 電腦版共用大抽屜：從快捷列右側（left: 68px）滑出，頂部留出搜尋框空間 */
+  .spot-sheet {
+    left: 68px !important;
+    width: 390px !important;
+    padding-top: 68px !important; /* 讓搜尋框清楚浮在上方 */
+    border-radius: 0 !important;
+    transform: translateX(-120%) !important;
+  }
+  .spot-sheet.open {
+    transform: translateX(0) !important;
+  }
+  .search-wrap {
+    left: 84px !important;
+    width: 360px !important;
+  }
+}
+
+/* 側邊欄「成就小預覽卡片」與列表按鈕 */
+.points-preview-card {
+  background: #EFECE4;
+  padding: 12px 14px;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.preview-label {
+  display: block;
+  font-size: 11px;
+  color: #7A7165;
+  margin-bottom: 2px;
+}
+.preview-arrow {
+  font-size: 12px;
+  color: #5C5346;
+  font-weight: bold;
+}
+.rail-list-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 10px 6px;
+  font-size: 14px;
+  color: #4A443B;
+  cursor: pointer;
+  border-bottom: 1px solid #EAE5DC;
+}
+.rail-list-item:hover {
+  background: #F4F1EA;
+}
+
+/* 共用抽屜內的清單卡片（已儲存 / 最近瀏覽） */
+.drawer-spot-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: #F4F1EA;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.drawer-spot-item:hover {
+  background: #EAE4D8;
+}
+.drawer-spot-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #DDD6C8;
+  flex-shrink: 0;
+}
+.save-cat-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.cat-pill {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid #D5CFC4;
+  background: #FAF8F5;
+  font-size: 12px;
+  color: #5C5346;
+  cursor: pointer;
+}
+.cat-pill.active {
+  background: #5C5346;
+  color: #FAF8F5;
+  border-color: #5C5346;
+}
