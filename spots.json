@@ -8,5 +8,20 @@
   {"id":"taichung-night-market","name":"中華夜市路邊攤","country":"台灣","city":"台中市","lat":24.1435,"lng":120.6669,"season":"全年","time":"宵夜","theme":"street","angle":"暖色路燈斜影","note":"宵夜煙火、舒跑罐與藍白燈光交疊","photo":null},
   {"id":"taichung-partner-one","name":"綠川森晴咖啡","country":"台灣","city":"台中市中區","lat":24.1374,"lng":120.6841,"season":"全年","time":"午後","theme":"partner","partner":true,"offer":"出示地圖享飲品 9 折","angle":"窗邊斜光","note":"綠川旁老屋咖啡，適合順遊補給","photo":null},
   {"id":"taichung-partner-two","name":"審計深夜小酒館","country":"台灣","city":"台中市西區","lat":24.1398,"lng":120.6597,"season":"全年","time":"夜晚","theme":"partner","partner":true,"offer":"特約甜點加購 85 折","angle":"藍調暖燈","note":"審計新村附近的深夜宵夜老店","photo":"https://picsum.photos","photos":["https://picsum.photos","https://picsum.photos","https://picsum.photos"]},
-  {"id":"taichung-partner-three","name":"勤美巷弄手作咖啡","country":"台灣","city":"台中市西區","lat":24.1510,"lng":120.6637,"season":"全年","time":"上午","theme":"partner","partner":true,"offer":"出示地圖享第二杯半價","angle":"樹影斜光","note":"勤美商圈巷弄中的手作咖啡小店","photo":null}
+  {"id":"taichung-partner-three","name":"勤美巷弄手作咖啡","country":"台灣","city":"台中市西區","lat":24.1510,"lng":120.6637,"season":"全年","time":"上午","theme":"partner","partner":true,"offer":"出示地圖享第二杯半價","angle":"樹影斜光","note":"勤美商圈巷弄中的手作咖啡小店","photo":null},
+  {
+    "id": "spot-fengchia-bougainvillea",
+    "name": "逢甲巷弄轉角九重葛",
+    "country": "台灣",
+    "city": "台中市",
+    "theme": "flower",
+    "flowerColor": "bougainvillea",
+    "season": "春季、秋季",
+    "goldenTime": "15:30 - 17:00",
+    "note": "喧鬧商圈旁安靜轉角的洋紅九重葛，午後斜陽照在花牆與街角光影上最有日常感性。",
+    "lat": 24.183483,
+    "lng": 120.647548,
+    "photos": []
+  }
+
 ]
