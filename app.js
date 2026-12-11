@@ -158,6 +158,33 @@ function renderMarkers() {
   });
 }
 
+async function init() {
+  try {
+    const r = await fetch(`spots.json?v=${Date.now()}`);
+    defaults = (await r.json()).map(s => ({ ...s, goldenTime: s.time || s.goldenTime || '', shadowType: 'open' }));
+  } catch (err) { console.error('載入 spots.json 失敗', err); }
+  renderMarkers();
+  if (typeof updateHiddenButton === 'function') updateHiddenButton();
+  if (typeof updateProgressUI === 'function') updateProgressUI();
+}
+
+
+function renderMarkers() {
+  markers.forEach(m => m.remove());
+  markers = [];
+  filtered().forEach(s => {
+    const m = L.marker([s.lat, s.lng], { icon: markerIcon(s) }).addTo(map);
+    m.sensibilitySpot = s;
+    m.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      openSpotSheet(s);
+      const targetPoint = map.project([s.lat, s.lng], 15).add([0, 140]);
+      map.setView(map.unproject(targetPoint, 15), 15, { animate: true, duration: 0.8 });
+    });
+    markers.push(m);
+  });
+}
+
 async function init(){const r=await fetch(`spots.json?v=${Date.now()}`);defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
 
 function showSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.add('active')}
@@ -202,58 +229,6 @@ document.getElementById('openLogin').onclick=()=>document.getElementById('loginM
 init();
 document.getElementById('zoomInButton').addEventListener('click',function(){map.zoomIn()});
 document.getElementById('zoomOutButton').addEventListener('click',function(){map.zoomOut()});
-
-/* ＋ 新增清單按鈕（模仿 Google 地圖大膠囊按鈕） */
-.new-list-btn {
-  width: 100%;
-  padding: 11px;
-  margin: 12px 0 16px;
-  border-radius: 99px;
-  border: 1.5px solid #B8AFA2;
-  background: #EFECE4;
-  color: #4A443B;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.new-list-btn:hover {
-  background: #E4DEC9;
-}
-
-/* 清單總覽列（顯示名稱與地點數量） */
-.saved-list-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 10px;
-  border-bottom: 1px solid #EAE5DC;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.saved-list-row:hover {
-  background: #F4F1EA;
-}
-.saved-list-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #EFECE4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-.rail-divider {
-  width: 32px;
-  height: 1px;
-  background: #E2DCD0;
-  margin: 2px 0;
-}
 
 if (typeof renderLeftRailLists === 'function') renderLeftRailLists();
 if (typeof init === 'function' && (!markers || !markers.length)) init();
