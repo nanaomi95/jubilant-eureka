@@ -20,3 +20,113 @@
 #map .leaflet-control-container{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:4000}.leaflet-control-attribution,.leaflet-control-zoom{display:none!important}.leaflet-control-layers{position:absolute;top:14px;right:14px;pointer-events:auto;z-index:4010}.leaflet-control-layers-toggle{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#1a73e8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}.leaflet-control-layers-toggle:hover{background:#f7f4ec}.leaflet-control-layers-list{display:none;position:absolute;top:54px;right:0;width:280px;background:#fff;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.18);pointer-events:auto}.leaflet-control-layers-list.open{display:block}.leaflet-control-layers-list label{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:14px;cursor:pointer}.leaflet-control-layers-list label:hover{background:#f7f4ec}.leaflet-control-layers-list input{width:20px;height:20px;cursor:pointer}
 /* 右下工具列強制樣式 */
 #map .leaflet-bottom.leaflet-right{position:absolute;bottom:0;right:0;width:auto;pointer-events:none;z-index:5000}.leaflet-control-container{pointer-events:auto}
+/* 底部滑出大卡片 (Bottom Sheet) */
+.spot-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1100;
+  background: #FAF8F5;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
+  max-height: 82vh;
+  transform: translateY(105%);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+}
+.spot-sheet.open {
+  transform: translateY(0);
+}
+/* 電腦版置中顯示，避免太寬 */
+@media (min-width: 768px) {
+  .spot-sheet {
+    max-width: 480px;
+    left: 50%;
+    transform: translate(-50%, 105%);
+  }
+  .spot-sheet.open {
+    transform: translate(-50%, 0);
+  }
+}
+.sheet-handle-bar {
+  position: relative;
+  padding: 12px 16px 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+.sheet-handle {
+  width: 40px;
+  height: 5px;
+  background: #D5CFC4;
+  border-radius: 99px;
+}
+.sheet-close {
+  position: absolute;
+  right: 16px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #EFECE4;
+  color: #5C5346;
+  font-size: 18px;
+  cursor: pointer;
+}
+.spot-sheet-content {
+  padding: 4px 20px 28px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Musinsa Snap 街拍拼貼牆 */
+.snap-gallery {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 8px;
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 12px 0 16px;
+}
+.snap-gallery.single-photo {
+  grid-template-columns: 1fr;
+}
+.snap-main, .snap-sub {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  overflow: hidden;
+  background: #EAE5DC;
+}
+.snap-side {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  height: 220px;
+}
+.snap-gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.snap-main:hover img, .snap-sub:hover img {
+  transform: scale(1.04);
+}
+.snap-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(45, 42, 36, 0.78);
+  color: #FAF8F5;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+}
