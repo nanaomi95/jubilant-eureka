@@ -82,23 +82,35 @@ function getSnapPhotos(s) {
 function card(s) {
   const photos = getSnapPhotos(s);
   const p0 = photos[0] || '', p1 = photos[1] || '', p2 = photos[2] || '';
-  const photoHtml = `
-    <div class="snap-gallery">
-      <div class="snap-main" ${p0 ? 'data-light="true"' : 'data-upload="true"'}>
-        ${p0 ? `<img src="${p0}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 點擊上傳<br>構圖示範</div>'}
-        <span class="snap-tag">📸 構圖示範</span>
-      </div>
-      <div class="snap-side">
-        <div class="snap-sub" ${p1 ? 'data-light="true"' : 'data-upload="true"'}>
-          ${p1 ? `<img src="${p1}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 補上照片</div>'}
-          <span class="snap-tag">✨ 現場氛圍</span>
+  let photoHtml = '';
+  if (photos.length === 0) {
+    // 還沒人上傳照片時
+    photoHtml = `
+      <div class="snap-empty-state">
+        <div style="font-size:28px;margin-bottom:6px;">📷</div>
+        <div style="font-weight:700;color:#4A443B;margin-bottom:4px;">還沒有人來過這裡留下照片</div>
+        <div style="font-size:12px;margin-bottom:12px;">成為第一個分享這個街角光影的人吧！</div>
+        <button type="button" data-upload="true" style="padding:8px 18px;border:none;border-radius:99px;background:#e3f2fd;color:#1565c0;font-weight:700;cursor:pointer;">📷＋ 新增相片</button>
+      </div>`;
+  } else {
+    // 有照片時：左大圖 + 右上「全部顯示（共N張）」+ 右下「新增相片」
+    photoHtml = `
+      <div class="snap-gallery">
+        <div class="snap-main" data-light="true">
+          <img src="${p0}" onerror="this.style.display='none'">
+          <span class="snap-tag">☀️ 光影預覽</span>
         </div>
-        <div class="snap-sub" ${p2 ? 'data-light="true"' : 'data-upload="true"'}>
-          ${p2 ? `<img src="${p2}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 補上照片</div>'}
-          <span class="snap-tag">🌿 細節特寫</span>
+        <div class="snap-side">
+          <div class="snap-sub" data-all-photos="true">
+            <img src="${p1 || p0}" onerror="this.style.display='none'">
+            <div class="snap-more-overlay"><span>🖼️</span><span>全部顯示 (${photos.length})</span></div>
+          </div>
+          <div class="snap-sub" data-upload="true">
+            <div class="snap-add-box"><span style="font-size:22px;">📷＋</span><span>新增相片</span></div>
+          </div>
         </div>
-      </div>
-    </div>`;
+      </div>`;
+  }
 
   let style = '';
   if (s.theme === 'flower' && s.flowerColor) {
@@ -143,7 +155,7 @@ function handleSnapUpload(file, spot) {
       let saved = [];
       try { saved = JSON.parse(localStorage.getItem('snap-photos-' + spot.id) || '[]'); } catch {}
       saved.unshift(compressed);
-      localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 6)));
+      localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 30)));
       spot.photo = compressed;
       openSpotSheet(spot);
     };
@@ -273,14 +285,47 @@ function openSpotSheet(s) {
       input.click();
     });
   });
+  content.querySelector('[data-all-photos]')?.addEventListener('click', () => openFullGallery(s));
+  document.getElementById('sheetBackdrop')?.classList.add('open');
 }
 
-function closeSpotSheet() { document.getElementById('spotSheet')?.classList.remove('open'); }
+// 開啟卡片時同步打開背景遮罩（在 openSpotSheet 裡 sheet.classList.add('open'); 下一行補這句）
+document.getElementById('sheetBackdrop')?.classList.add('open');
+
+// 展開整本相簿功能
+function openFullGallery(s) {
+  const photos = getSnapPhotos(s);
+  const modal = document.getElementById('galleryModal');
+  const grid = document.getElementById('galleryGrid');
+  document.getElementById('galleryTitle').textContent = `${s.name}（共 ${photos.length} 張）`;
+  grid.innerHTML = photos.map(src => `
+    <div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;cursor:pointer;" data-pick-photo="${src}">
+      <img src="${src}" style="width:100%;height:100%;object-fit:cover;">
+    </div>`).join('') + `
+    <div data-gallery-add="true" style="aspect-ratio:1;border-radius:10px;background:#e3f2fd;color:#1565c0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;cursor:pointer;">
+      <span style="font-size:26px;">📷＋</span><span>新增相片</span>
+    </div>`;
+  modal?.classList.add('open');
+
+  grid.querySelectorAll('[data-pick-photo]').forEach(el => {
+    el.onclick = () => { modal.classList.remove('open'); s.photo = el.dataset.pickPhoto; openLight(s); };
+  });
+  grid.querySelector('[data-gallery-add]')?.addEventListener('click', () => {
+    modal.classList.remove('open');
+    const input = document.getElementById('snapUploadInput');
+    input.value = '';
+    input.onchange = e => handleSnapUpload(e.target.files[0], s);
+    input.click();
+  });
+}
+
+function closeSpotSheet() {
+  document.getElementById('spotSheet')?.classList.remove('open');
+  document.getElementById('sheetBackdrop')?.classList.remove('open');
+}
 document.getElementById('closeSheet')?.addEventListener('click', closeSpotSheet);
-map.on('click', () => {
-  closeSpotSheet();
-  if (!recordMode) document.getElementById('recordPanel')?.classList.remove('open');
-});
+document.getElementById('sheetBackdrop')?.addEventListener('click', closeSpotSheet);
+document.getElementById('closeGallery')?.addEventListener('click', () => document.getElementById('galleryModal')?.classList.remove('open'));
 
 function renderMarkers() {
   markers.forEach(m => m.remove());
