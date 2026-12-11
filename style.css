@@ -583,3 +583,13 @@
 @media (min-width: 768px) {
   #menuButton { display: none !important; }
 }
+/* 讓最左側快捷列高於搜尋框外層，恢復點擊 */
+.left-rail {
+  z-index: 1400 !important;
+}
+.search-wrap {
+  pointer-events: none !important;
+}
+.search-box {
+  pointer-events: auto !important;
+}
