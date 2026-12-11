@@ -100,7 +100,7 @@
 </html>
 
 <script>
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('load', () => {
   const LISTS_KEY = 'sensibility-lists-v2';
   const RECENT_KEY = 'sensibility-recent-v1';
   let userLists = [
@@ -132,13 +132,78 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function createNewList() {
+  function createNewList(autoAddSpotId) {
     const name = prompt('請輸入新清單名稱（例如：台中九重葛巡禮）：');
     if (!name || !name.trim()) return;
     const icon = prompt('請輸入代表 Emoji 圖示（直接按確定預設 📍）：', '📍') || '📍';
-    userLists.unshift({ id: 'list-' + Date.now(), name: name.trim(), icon: icon.trim().slice(0, 2) || '📍', spotIds: [] });
+    const newList = {
+      id: 'list-' + Date.now(),
+      name: name.trim(),
+      icon: icon.trim().slice(0, 2) || '📍',
+      spotIds: autoAddSpotId ? [autoAddSpotId] : []
+    };
+    userLists.unshift(newList);
     saveLists();
-    openSaved();
+    if (!autoAddSpotId) openSaved();
+  }
+
+  function renderSavePills(body, spot) {
+    let bar = body.querySelector('.save-cat-pills');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'save-cat-pills';
+      body.querySelector('.place')?.after(bar);
+    }
+    bar.innerHTML = userLists.map(l => {
+      const isSaved = l.spotIds.includes(spot.id);
+      return `<button type="button" class="cat-pill ${isSaved ? 'active' : ''}" data-toggle-list="${l.id}">
+        ${isSaved ? '★ ' : '☆ '}${l.icon} ${l.name}
+      </button>`;
+    }).join('') + `<button type="button" class="cat-pill" id="quickNewListBtn">＋ 新清單</button>`;
+
+    bar.querySelectorAll('[data-toggle-list]').forEach(btn => {
+      btn.onclick = () => {
+        const list = userLists.find(x => x.id === btn.dataset.toggleList);
+        if (!list) return;
+        if (list.spotIds.includes(spot.id)) {
+          list.spotIds = list.spotIds.filter(id => id !== spot.id);
+        } else {
+          list.spotIds.push(spot.id);
+        }
+        saveLists();
+        renderSavePills(body, spot);
+      };
+    });
+
+    bar.querySelector('#quickNewListBtn').onclick = () => {
+      createNewList(spot.id);
+      renderSavePills(body, spot);
+    };
+  }
+
+  // 自動監聽大卡片：只要點開任何景點，就自動寫入「最近瀏覽」並加上「分類儲存按鈕」
+  const sheetContent = document.getElementById('spotSheetContent');
+  if (sheetContent) {
+    const observer = new MutationObserver(() => {
+      const body = sheetContent.querySelector('.film-card-body');
+      if (!body || body.querySelector('.save-cat-pills')) return;
+      const title = body.querySelector('h2')?.textContent?.trim();
+      const all = typeof visible === 'function' ? visible() : [];
+      const spot = (typeof currentSpot !== 'undefined' && currentSpot && currentSpot.name === title)
+        ? currentSpot
+        : all.find(s => s.name === title);
+      if (!spot) return;
+
+      // 1. 記錄最近瀏覽足跡
+      let ids = [];
+      try { ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
+      ids = [spot.id, ...ids.filter(id => id !== spot.id)].slice(0, 15);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+
+      // 2. 在大卡片長出分類儲存按鈕
+      renderSavePills(body, spot);
+    });
+    observer.observe(sheetContent, { childList: true });
   }
 
   function openSaved() {
@@ -147,16 +212,19 @@ window.addEventListener('DOMContentLoaded', () => {
     const sheet = document.getElementById('spotSheet');
     const content = document.getElementById('spotSheetContent');
     if (!sheet || !content) return;
+    const allIds = typeof visible === 'function' ? visible().map(s => s.id) : [];
     content.innerHTML = `
       <h2>🔖 已儲存的清單</h2>
       <button class="new-list-btn" id="btnNewList" type="button">＋ 新增清單</button>
-      <div>${userLists.map(l => `
-        <div class="saved-list-row" data-view-list="${l.id}">
+      <div>${userLists.map(l => {
+        const count = l.spotIds.filter(id => allIds.includes(id)).length;
+        return `<div class="saved-list-row" data-view-list="${l.id}">
           <div class="saved-list-icon">${l.icon}</div>
-          <div><strong>${l.name}</strong><div class="place">私人 · ${l.spotIds.length} 個地點</div></div>
-        </div>`).join('')}</div>`;
+          <div><strong>${l.name}</strong><div class="place">私人 · ${count} 個地點</div></div>
+        </div>`;
+      }).join('')}</div>`;
     sheet.classList.add('open');
-    content.querySelector('#btnNewList').onclick = createNewList;
+    content.querySelector('#btnNewList').onclick = () => createNewList();
     content.querySelectorAll('[data-view-list]').forEach(r => r.onclick = () => openListDetail(r.dataset.viewList));
   }
 
@@ -213,7 +281,6 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 直接綁定左邊所有按鈕
   const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   bind('railMenuBtn', () => {
     document.getElementById('exploreSidebar')?.classList.add('open');
@@ -226,3 +293,4 @@ window.addEventListener('DOMContentLoaded', () => {
   drawRail();
 });
 </script>
+
