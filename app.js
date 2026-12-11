@@ -14,8 +14,53 @@ function markerIcon(s){const c={flower:['🌸','flower'],street:['🍜','street'
 function outfit(color){const m={bougainvillea:['洋紅九重葛穿搭建議','米白、淺丹寧或燕麥色柔化花牆。'],cassia:['金黃阿勃勒穿搭建議','白色、天空藍或薄荷綠清新亮麗。'],chinaberry:['淡紫苦楝穿搭建議','灰藍、奶茶或深炭色柔和搭配。'],snow:['雪白流蘇穿搭建議','米白、霧藕粉或淺灰綠襯托花瓣。']};return m[color]||['花朵穿搭建議','米白、淺丹寧或燕麥色適合花牆。']}
 function km(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),p=rad(a.lat),q=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dLng/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
 function partnerSection(s){const near=visible().filter(p=>p.theme==='partner'&&p.id!==s.id).map(p=>({...p,distance:km(s,p)})).filter(p=>p.distance<=1).sort((a,b)=>a.distance-b.distance);if(!near.length)return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div>附近暫無特約店家</div></div>';return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${near.map(p=>`<div class="partner-item"><strong>${p.name}</strong><span>約 ${p.distance<.1?(p.distance*1000).toFixed(0)+' 公尺':p.distance.toFixed(2)+' 公里'}</span><span class="partner-offer">合作優惠：${p.offer||'出示地圖享優惠'}</span></div>`).join('')}</div>`}
-function card(s){const photo=s.photo?`<div class="film-card-photo-frame" data-light="true"><img class="film-card-photo" src="${s.photo}" alt="${s.name}"></div>`:'';let style='';if(s.theme==='flower'&&s.flowerColor){const o=outfit(s.flowerColor);style=`<div class="outfit-card"><strong>${o[0]}</strong><br>${o[1]}</div>`}return `<article class="film-card">${photo}<div class="film-card-body"><h2>${s.name}</h2><div class="place">${s.country||''} · ${s.city||''}</div><dl><dt>季節</dt><dd>${s.season||'未指定'}</dd><dt>黃金時間</dt><dd>${s.goldenTime||s.time||'未指定'}</dd><dt>感性筆記</dt><dd>${s.note||'尚無筆記'}</dd></dl>${style}${s.photo?'<button class="light-button" data-light="true">進入光影模擬</button>':''}${partnerSection(s)}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`}
-function renderMarkers(){markers.forEach(m=>m.remove());markers=[];filtered().forEach(s=>{const m=L.marker([s.lat,s.lng],{icon:markerIcon(s)}).bindPopup(card(s),{maxWidth:280}).addTo(map);m.sensibilitySpot=s;m.on('click',()=>{currentSpot=s;map.setView([s.lat,s.lng],15,{animate:true,duration:.8})});markers.push(m)})}
+
+function card(s) {
+  const photos = s.photos && s.photos.length ? s.photos : (s.photo ? [s.photo] : []);
+  let photoHtml = '';
+  if (photos.length >= 3) {
+    photoHtml = `<div class="snap-gallery"><div class="snap-main" data-light="true"><img src="${photos[0]}" alt="${s.name}"><span class="snap-tag">📸 構圖示範</span></div><div class="snap-side"><div class="snap-sub" data-light="true"><img src="${photos[1]}" alt="現場氛圍"><span class="snap-tag">✨ 現場氛圍</span></div><div class="snap-sub" data-light="true"><img src="${photos[2]}" alt="街角細節"><span class="snap-tag">🌿 細節特寫</span></div></div></div>`;
+  } else if (photos.length > 0) {
+    photoHtml = `<div class="snap-gallery single-photo"><div class="snap-main" data-light="true"><img src="${photos[0]}" alt="${s.name}"><span class="snap-tag">📸 點擊體驗光影模擬</span></div></div>`;
+  }
+  let style = '';
+  if (s.theme === 'flower' && s.flowerColor) {
+    const o = outfit(s.flowerColor);
+    style = `<div class="outfit-card"><strong>👗 ${o[0]}</strong><br>${o[1]}</div>`;
+  }
+  return `<article class="film-card sheet-mode"><div class="film-card-body"><h2>${s.name}</h2><div class="place">${s.country || ''} · ${s.city || ''}</div>${photoHtml}<dl><dt>季節</dt><dd>${s.season || '未指定'}</dd><dt>黃金時間</dt><dd>${s.goldenTime || s.time || '未指定'}</dd><dt>感性筆記</dt><dd>${s.note || '尚無筆記'}</dd></dl>${style}${photos.length ? '<button class="light-button" data-light="true">☀️ 進入照片光影模擬</button>' : ''}${partnerSection(s)}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`;
+}
+
+function openSpotSheet(s) {
+  currentSpot = s;
+  const sheet = document.getElementById('spotSheet');
+  const content = document.getElementById('spotSheetContent');
+  content.innerHTML = card(s);
+  sheet.classList.add('open');
+  content.querySelector('[data-navigate]')?.addEventListener('click', () => openNavigation(s));
+  content.querySelector('[data-delete]')?.addEventListener('click', () => { closeSpotSheet(); hideSpot(s); });
+  content.querySelectorAll('[data-light]').forEach(el => el.addEventListener('click', () => openLight(s)));
+}
+function closeSpotSheet() { document.getElementById('spotSheet')?.classList.remove('open'); }
+document.getElementById('closeSheet')?.addEventListener('click', closeSpotSheet);
+map.on('click', closeSpotSheet);
+
+function renderMarkers() {
+  markers.forEach(m => m.remove());
+  markers = [];
+  filtered().forEach(s => {
+    const m = L.marker([s.lat, s.lng], { icon: markerIcon(s) }).addTo(map);
+    m.sensibilitySpot = s;
+    m.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      openSpotSheet(s);
+      const targetPoint = map.project([s.lat, s.lng], 15).add([0, 140]);
+      map.setView(map.unproject(targetPoint, 15), 15, { animate: true, duration: 0.8 });
+    });
+    markers.push(m);
+  });
+}
+
 async function init(){const r=await fetch('spots.json');defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
 
 function showSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.add('active')}
