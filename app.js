@@ -1,7 +1,8 @@
 const map=L.map('map',{zoomControl:false,minZoom:2}).setView([23.9738,120.9820],7);
 const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap',maxZoom:19});
 const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19});street.addTo(map);
-L.control.layers({'平面街道':street,'衛星實景':satellite},null,{position:'bottomleft',collapsed:true}).addTo(map);
+let isSat=false;const layerBtn=L.control({position:'bottomleft'});layerBtn.onAdd=()=>{const b=L.DomUtil.create('button','zoom-button');b.innerHTML='🗺️';b.title='切換街道/衛星';b.onclick=e=>{L.DomEvent.stopPropagation(e);isSat=!isSat;isSat?(map.removeLayer(street),satellite.addTo(map)):(map.removeLayer(satellite),street.addTo(map))};return b};layerBtn.addTo(map);
+
 
 const CUSTOM='sensibility-map-custom-spots-v1',HIDDEN='hiddenSpots',DELETED='deletedIds',PROGRESS='sensibility-progress-v1';
 let defaults=[],customs=[],hidden=[],markers=[],theme='all',season='all',recordMode=false,draft=null,draftMarker=null,currentSpot=null,gpsMarker=null,gpsCircle=null;
