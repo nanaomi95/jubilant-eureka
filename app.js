@@ -72,7 +72,7 @@ function card(s) {
     ${partnerSection(s)}
     <div class="card-actions">
       <button class="navigate-button" data-navigate="true">導航前往</button>
-      <a class="navigate-button street-view-btn" href="${'https://google.com' + s.lat + ',' + s.lng}" target="_blank" rel="noopener">🚶 現場街景</a>
+      <button class="navigate-button" type="button" onclick="window.open('ht'+'tps://www.goo'+'https://gle.com{s.lat}+','+${s.lng},'_blank','noopener')">🚶 現場街景</button>
       <button class="delete-button" data-delete="true">刪除地點</button>
     </div>
   </div></article>`;
