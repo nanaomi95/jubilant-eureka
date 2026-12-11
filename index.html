@@ -147,46 +147,88 @@ window.addEventListener('load', () => {
     if (!autoAddSpotId) openSaved();
   }
 
-  function renderSavePills(body, spot) {
-    let bar = body.querySelector('.save-cat-pills');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.className = 'save-cat-pills';
-      body.querySelector('.place')?.after(bar);
+  function updateMainSaveBtn(body, spot) {
+    let btn = body.querySelector('#mainSaveSpotBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'mainSaveSpotBtn';
+      btn.type = 'button';
+      btn.className = 'upload-snap-btn';
+      btn.style.margin = '10px 0';
+      btn.style.borderStyle = 'solid';
+      body.querySelector('.place')?.after(btn);
     }
-    bar.innerHTML = userLists.map(l => {
-      const isSaved = l.spotIds.includes(spot.id);
-      return `<button type="button" class="cat-pill ${isSaved ? 'active' : ''}" data-toggle-list="${l.id}">
-        ${isSaved ? '★ ' : '☆ '}${l.icon} ${l.name}
-      </button>`;
-    }).join('') + `<button type="button" class="cat-pill" id="quickNewListBtn">＋ 新清單</button>`;
-
-    bar.querySelectorAll('[data-toggle-list]').forEach(btn => {
-      btn.onclick = () => {
-        const list = userLists.find(x => x.id === btn.dataset.toggleList);
-        if (!list) return;
-        if (list.spotIds.includes(spot.id)) {
-          list.spotIds = list.spotIds.filter(id => id !== spot.id);
-        } else {
-          list.spotIds.push(spot.id);
-        }
-        saveLists();
-        renderSavePills(body, spot);
-      };
-    });
-
-    bar.querySelector('#quickNewListBtn').onclick = () => {
-      createNewList(spot.id);
-      renderSavePills(body, spot);
-    };
+    const savedIn = userLists.filter(l => l.spotIds.includes(spot.id));
+    if (savedIn.length > 0) {
+      btn.style.background = '#5C5346';
+      btn.style.color = '#FAF8F5';
+      btn.textContent = `★ 已儲存（${savedIn.map(l => l.name).join('、')}）▾`;
+    } else {
+      btn.style.background = '#F4F1EA';
+      btn.style.color = '#5C5346';
+      btn.textContent = '☆ 儲存地點';
+    }
+    btn.onclick = () => openClassifyModal(body, spot);
   }
 
-  // 自動監聽大卡片：只要點開任何景點，就自動寫入「最近瀏覽」並加上「分類儲存按鈕」
+  function openClassifyModal(body, spot) {
+    document.getElementById('classifyModal')?.remove();
+    const modal = document.createElement('div');
+    modal.id = 'classifyModal';
+    modal.className = 'modal open';
+    modal.style.zIndex = '2500';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:340px;text-align:left;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">儲存至清單</h3>
+          <button type="button" id="closeClassify" style="border:none;background:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <button type="button" id="modalAddListBtn" class="new-list-btn" style="margin:6px 0 12px;padding:8px;">＋ 新增清單</button>
+        <div id="classifyListItems" style="max-height:240px;overflow-y:auto;"></div>
+        <button type="button" id="doneClassify" class="submit-button" style="width:100%;margin-top:12px;">完成</button>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const renderChecks = () => {
+      const box = modal.querySelector('#classifyListItems');
+      box.innerHTML = userLists.map(l => {
+        const checked = l.spotIds.includes(spot.id);
+        return `
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 6px;border-bottom:1px solid #EAE5DC;cursor:pointer;">
+            <span>${l.icon} <strong>${l.name}</strong></span>
+            <input type="checkbox" data-check-list="${l.id}" ${checked ? 'checked' : ''} style="width:18px;height:18px;accent-color:#5C5346;">
+          </label>`;
+      }).join('');
+
+      box.querySelectorAll('[data-check-list]').forEach(chk => {
+        chk.onchange = () => {
+          const list = userLists.find(x => x.id === chk.dataset.checkList);
+          if (!list) return;
+          if (chk.checked && !list.spotIds.includes(spot.id)) list.spotIds.push(spot.id);
+          if (!chk.checked) list.spotIds = list.spotIds.filter(id => id !== spot.id);
+          saveLists();
+          updateMainSaveBtn(body, spot);
+        };
+      });
+    };
+
+    renderChecks();
+    modal.querySelector('#modalAddListBtn').onclick = () => {
+      createNewList(spot.id);
+      renderChecks();
+      updateMainSaveBtn(body, spot);
+    };
+    const close = () => modal.remove();
+    modal.querySelector('#closeClassify').onclick = close;
+    modal.querySelector('#doneClassify').onclick = close;
+    modal.onclick = e => { if (e.target === modal) close(); };
+  }
+
   const sheetContent = document.getElementById('spotSheetContent');
   if (sheetContent) {
     const observer = new MutationObserver(() => {
       const body = sheetContent.querySelector('.film-card-body');
-      if (!body || body.querySelector('.save-cat-pills')) return;
+      if (!body || body.querySelector('#mainSaveSpotBtn')) return;
       const title = body.querySelector('h2')?.textContent?.trim();
       const all = typeof visible === 'function' ? visible() : [];
       const spot = (typeof currentSpot !== 'undefined' && currentSpot && currentSpot.name === title)
@@ -194,16 +236,21 @@ window.addEventListener('load', () => {
         : all.find(s => s.name === title);
       if (!spot) return;
 
-      // 1. 記錄最近瀏覽足跡
       let ids = [];
       try { ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
       ids = [spot.id, ...ids.filter(id => id !== spot.id)].slice(0, 15);
       localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
-
-      // 2. 在大卡片長出分類儲存按鈕
-      renderSavePills(body, spot);
+      updateMainSaveBtn(body, spot);
     });
     observer.observe(sheetContent, { childList: true });
+  }
+
+  function jumpToSpot(id, all) {
+    const target = all.find(x => x.id === id);
+    if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
+      map.flyTo([target.lat, target.lng], 15);
+      openSpotSheet(target);
+    }
   }
 
   function openSaved() {
@@ -249,13 +296,7 @@ window.addEventListener('load', () => {
         </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個清單還是空的，點開地圖景點即可加入！</p>'}</div>`;
     sheet.classList.add('open');
     content.querySelector('#btnBackSaved').onclick = openSaved;
-    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
-      const target = all.find(x => x.id === el.dataset.jump);
-      if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
-        map.flyTo([target.lat, target.lng], 15);
-        openSpotSheet(target);
-      }
-    });
+    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => jumpToSpot(el.dataset.jump, all));
   }
 
   function openRecent() {
@@ -272,17 +313,11 @@ window.addEventListener('load', () => {
         <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
       </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}</div>`;
     sheet.classList.add('open');
-    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
-      const target = all.find(x => x.id === el.dataset.jump);
-      if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
-        map.flyTo([target.lat, target.lng], 15);
-        openSpotSheet(target);
-      }
-    });
+    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => jumpToSpot(el.dataset.jump, all));
   }
 
   const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  bind('railMenuBtn', () => {
+    bind('railMenuBtn', () => {
     document.getElementById('exploreSidebar')?.classList.add('open');
     document.getElementById('sidebarOverlay')?.classList.add('open');
   });
@@ -293,4 +328,3 @@ window.addEventListener('load', () => {
   drawRail();
 });
 </script>
-
