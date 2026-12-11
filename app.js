@@ -203,133 +203,54 @@ init();
 document.getElementById('zoomInButton').addEventListener('click',function(){map.zoomIn()});
 document.getElementById('zoomOutButton').addEventListener('click',function(){map.zoomOut()});
 
-// ===== 共用抽屜系統：分類收藏、最近瀏覽、成就詳情 =====
-const SAVED_KEY = 'sensibility-saved-v1';
-const RECENT_KEY = 'sensibility-recent-v1';
-let savedMap = {}; // 格式: { spotId: '九重葛清單' }
-let recentIds = [];
-try { savedMap = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}'); } catch {}
-try { recentIds = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
-
-// 紀錄最近瀏覽
-function recordRecentSpot(s) {
-  if (!s || !s.id) return;
-  recentIds = [s.id, ...recentIds.filter(id => id !== s.id)].slice(0, 15);
-  localStorage.setItem(RECENT_KEY, JSON.stringify(recentIds));
+/* ＋ 新增清單按鈕（模仿 Google 地圖大膠囊按鈕） */
+.new-list-btn {
+  width: 100%;
+  padding: 11px;
+  margin: 12px 0 16px;
+  border-radius: 99px;
+  border: 1.5px solid #B8AFA2;
+  background: #EFECE4;
+  color: #4A443B;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.new-list-btn:hover {
+  background: #E4DEC9;
 }
 
-// 切換收藏分類
-function toggleSaveSpot(s, category = '想去拍拍') {
-  if (!s) return;
-  if (savedMap[s.id] === category) {
-    delete savedMap[s.id];
-  } else {
-    savedMap[s.id] = category;
-  }
-  localStorage.setItem(SAVED_KEY, JSON.stringify(savedMap));
-  openSpotSheet(s); // 即時更新大卡片按鈕狀態
+/* 清單總覽列（顯示名稱與地點數量） */
+.saved-list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 10px;
+  border-bottom: 1px solid #EAE5DC;
+  cursor: pointer;
+  border-radius: 10px;
 }
-
-// 覆寫 openSpotSheet：加入最近瀏覽紀錄與「分類收藏」膠囊列
-const _origOpenSpotSheet = openSpotSheet;
-openSpotSheet = function(s) {
-  recordRecentSpot(s);
-  _origOpenSpotSheet(s);
-  const body = document.querySelector('#spotSheetContent .film-card-body');
-  if (!body) return;
-  const currentCat = savedMap[s.id] || '';
-  const saveBar = document.createElement('div');
-  saveBar.className = 'save-cat-pills';
-  saveBar.innerHTML = ['🌸 九重葛清單', '☕ 順遊咖啡', '📸 必拍構圖'].map(cat =>
-    `<button type="button" class="cat-pill ${currentCat === cat ? 'active' : ''}" data-save-cat="${cat}">${currentCat === cat ? '★ 已存：' : '☆ '}${cat}</button>`
-  ).join('');
-  body.querySelector('.place')?.after(saveBar);
-  saveBar.querySelectorAll('[data-save-cat]').forEach(btn => {
-    btn.onclick = () => toggleSaveSpot(s, btn.dataset.saveCat);
-  });
-};
-
-// 在共用大抽屜顯示「已儲存分類」
-function openSavedDrawer(filterCat = 'ALL') {
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
-  const allSpots = visible();
-  const savedSpots = allSpots.filter(s => savedMap[s.id] && (filterCat === 'ALL' || savedMap[s.id] === filterCat));
-  const cats = ['ALL', '🌸 九重葛清單', '☕ 順遊咖啡', '📸 必拍構圖'];
-
-  content.innerHTML = `
-    <h2>🔖 已儲存的感性清單</h2>
-    <div class="save-cat-pills">
-      ${cats.map(c => `<button class="cat-pill ${filterCat === c ? 'active' : ''}" data-filter-cat="${c}">${c === 'ALL' ? '全部收藏' : c}</button>`).join('')}
-    </div>
-    <div style="margin-top:12px;">
-      ${savedSpots.length ? savedSpots.map(s => `
-        <div class="drawer-spot-item" data-jump-id="${s.id}">
-          <img class="drawer-spot-thumb" src="${getSnapPhotos(s)[0] || ''}" onerror="this.style.display='none'">
-          <div><strong>${s.name}</strong><div class="place">${savedMap[s.id]} · ${s.city || ''}</div></div>
-        </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個分類還沒有收藏地點，點開地圖標記即可加入收藏！</p>'}
-    </div>`;
-  sheet.classList.add('open');
-
-  content.querySelectorAll('[data-filter-cat]').forEach(b => b.onclick = () => openSavedDrawer(b.dataset.filterCat));
-  content.querySelectorAll('[data-jump-id]').forEach(item => {
-    item.onclick = () => {
-      const target = allSpots.find(x => x.id === item.dataset.jumpId);
-      if (target) { map.flyTo([target.lat, target.lng], 15); openSpotSheet(target); }
-    };
-  });
+.saved-list-row:hover {
+  background: #F4F1EA;
 }
-
-// 在共用大抽屜顯示「最近瀏覽」
-function openRecentDrawer() {
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
-  const allSpots = visible();
-  const list = recentIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
-
-  content.innerHTML = `
-    <h2>🕒 最近瀏覽的街角</h2>
-    <div style="margin-top:12px;">
-      ${list.length ? list.map(s => `
-        <div class="drawer-spot-item" data-jump-id="${s.id}">
-          <img class="drawer-spot-thumb" src="${getSnapPhotos(s)[0] || ''}" onerror="this.style.display='none'">
-          <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
-        </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}
-    </div>`;
-  sheet.classList.add('open');
-
-  content.querySelectorAll('[data-jump-id]').forEach(item => {
-    item.onclick = () => {
-      const target = allSpots.find(x => x.id === item.dataset.jumpId);
-      if (target) { map.flyTo([target.lat, target.lng], 15); openSpotSheet(target); }
-    };
-  });
+.saved-list-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #EFECE4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
 }
-
-// 在共用大抽屜顯示「完整感性點數與成就徽章牆」
-function openAchievementsDrawer() {
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
-  content.innerHTML = `
-    <h2>🏅 感性點數與成就牆</h2>
-    <div class="points-row" style="margin:14px 0;">
-      <div><span>目前累積</span><strong>${progress.points || 0} Pts</strong></div>
-      <div class="level-badge">${document.getElementById('levelTitle')?.textContent || '街角路人'}</div>
-    </div>
-    <div class="badge-grid">
-      <div class="achievement-badge ${progress.badges?.first ? 'unlocked' : ''}"><span>🌷</span><strong>初次捕捉浪漫</strong><small>紀錄第 1 個街角</small></div>
-      <div class="achievement-badge ${progress.badges?.street ? 'unlocked' : ''}"><span>🍜</span><strong>路邊攤美學家</strong><small>紀錄路邊攤</small></div>
-      <div class="achievement-badge ${progress.badges?.flower ? 'unlocked' : ''}"><span>🌸</span><strong>花季配色師</strong><small>紀錄花朵街角</small></div>
-      <div class="achievement-badge ${progress.badges?.light ? 'unlocked' : ''}"><span>☀️</span><strong>追光者</strong><small>使用照片光影模擬</small></div>
-    </div>`;
-  sheet.classList.add('open');
+.rail-divider {
+  width: 32px;
+  height: 1px;
+  background: #E2DCD0;
+  margin: 2px 0;
 }
-
-// 綁定左側快捷列與側邊欄按鈕
-document.getElementById('railMenuBtn')?.addEventListener('click', openSidebar);
-document.getElementById('railSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
-document.getElementById('railRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
-document.getElementById('railProfileBtn')?.addEventListener('click', () => { closeSidebar(); openAchievementsDrawer(); });
-document.getElementById('sidebarSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
-document.getElementById('sidebarRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
-document.getElementById('openFullAchievements')?.addEventListener('click', () => { closeSidebar(); openAchievementsDrawer(); });
