@@ -17,9 +17,9 @@
       <button class="search-submit" type="submit" aria-label="搜尋">⌕</button>
     </form>
   </div>
-  
-  <!-- 電腦版左側極簡快捷列（模仿 Google 地圖最左邊那一條） -->
-     <nav class="left-rail" id="leftRail">
+
+  <!-- 電腦版左側極簡快捷列 -->
+  <nav class="left-rail" id="leftRail">
     <button class="rail-btn" id="railMenuBtn" type="button" title="主選單">☰</button>
     <button class="rail-btn" id="railSavedBtn" type="button" title="已儲存">🔖<span>已儲存</span></button>
     <button class="rail-btn" id="railRecentBtn" type="button" title="最近瀏覽">🕒<span>最近</span></button>
@@ -27,14 +27,15 @@
   </nav>
 
   <div id="map"></div>
-<!-- 底部滑出式感性大卡片 (Bottom Sheet) -->
-<div class="spot-sheet" id="spotSheet">
-  <div class="sheet-handle-bar" id="sheetHandle">
-    <div class="sheet-handle"></div>
-    <button class="sheet-close" id="closeSheet" type="button">×</button>
+
+  <!-- 底部滑出式感性大卡片 (Bottom Sheet) -->
+  <div class="spot-sheet" id="spotSheet">
+    <div class="sheet-handle-bar" id="sheetHandle">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" id="closeSheet" type="button">×</button>
+    </div>
+    <div class="spot-sheet-content" id="spotSheetContent"></div>
   </div>
-  <div class="spot-sheet-content" id="spotSheetContent"></div>
-</div>
 
   <div class="toolbar" id="bottomToolbar">
     <button id="recordButton" class="record-button">＋ 紀錄街角</button>
@@ -47,49 +48,144 @@
 
   <div class="selection-banner" id="selectionBanner">請直接點擊地圖上的街角位置，或輸入地名搜尋</div>
 
+  <!-- 新增街角側邊面板 -->
   <aside class="record-panel" id="recordPanel">
     <button class="close-button" id="closeRecord" type="button">×</button>
     <h2>紀錄街角</h2>
-    <div class="search-row"><input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川"><button id="recordSearchButton" type="button">搜尋</button></div>
+    <div class="search-row">
+      <input id="recordPlaceSearch" type="search" placeholder="搜尋地名，例如 京都鴨川">
+      <button id="recordSearchButton" type="button">搜尋</button>
+    </div>
     <form id="recordForm">
       <input name="name" required placeholder="地點名稱">
       <input name="country" required placeholder="國家">
       <input name="city" required placeholder="城市">
-      <select name="theme" id="themeSelect"><option value="daily">☀️ 日常光影</option><option value="flower">🌸 花朵</option><option value="street">🍜 台味路邊攤</option><option value="night">🌙 夜景</option><option value="partner">☕ 特約小店</option></select>
-      <div id="flowerFields" hidden><label>花朵主色<select name="flowerColor"><option value="bougainvillea">洋紅九重葛</option><option value="cassia">金黃阿勃勒</option><option value="chinaberry">淡紫苦楝</option><option value="snow">雪白流蘇</option></select></label></div>
-      <input name="season" placeholder="推薦季節"><input name="goldenTime" placeholder="黃金時間"><textarea name="note" placeholder="感性筆記"></textarea>
+      <select name="theme" id="themeSelect">
+        <option value="daily">☀️ 日常光影</option>
+        <option value="flower">🌸 花朵</option>
+        <option value="street">🍜 台味路邊攤</option>
+        <option value="night">🌙 夜景</option>
+        <option value="partner">☕ 特約小店</option>
+      </select>
+      <div id="flowerFields" hidden>
+        <label>花朵主色
+          <select name="flowerColor">
+            <option value="bougainvillea">洋紅九重葛</option>
+            <option value="cassia">金黃阿勃勒</option>
+            <option value="chinaberry">淡紫苦楝</option>
+            <option value="snow">雪白流蘇</option>
+          </select>
+        </label>
+      </div>
+      <input name="season" placeholder="推薦季節">
+      <input name="goldenTime" placeholder="黃金時間">
+      <textarea name="note" placeholder="感性筆記"></textarea>
       <label>照片上傳 <input id="recordPhoto" type="file" accept="image/*" capture="environment"></label>
       <div id="outfitPreview" class="outfit-preview" hidden></div>
       <button class="submit-button" type="submit">送出並新增地點</button>
     </form>
   </aside>
 
-<div class="modal" id="loginModal">
-  <div class="modal-card login-card">
-    <button class="close-button" id="closeLogin">×</button>
-    <h2>探索全球感性街角</h2>
-    <p style="font-size:13px; color:#777; margin-bottom:12px;">登入後可跨裝置同步清單、點數與全球評論。</p>
-    
-    <input id="authNickname" class="nickname-input" placeholder="你的暱稱（首次註冊時顯示用）" style="margin-bottom:8px;">
-    <input id="authEmail" type="email" class="nickname-input" placeholder="電子信箱 Email" style="margin-bottom:8px;">
-    <input id="authPassword" type="password" class="nickname-input" placeholder="密碼（至少 6 碼）" style="margin-bottom:12px;">
-    <div id="authMsg" style="font-size:12px; color:#ce176f; margin-bottom:10px; min-height:16px;"></div>
-
-    <div class="modal-actions" style="margin-bottom:8px;">
-      <button id="btnSignUp" class="modal-cancel" type="button" style="background:#eee2cf; font-weight:700;">註冊新帳號</button>
-      <button id="btnSignIn" class="modal-confirm" type="button" style="background:#292826; color:#fff; font-weight:700;">立即登入</button>
+  <!-- Supabase 全球帳號登入 / 註冊彈窗 -->
+  <div class="modal" id="loginModal">
+    <div class="modal-card login-card">
+      <button class="close-button" id="closeLogin">×</button>
+      <h2>探索全球感性街角</h2>
+      <p style="font-size:13px; color:#777; margin-bottom:12px;">登入後可跨裝置同步清單、點數與全球評論。</p>
+      <input id="authNickname" class="nickname-input" placeholder="你的暱稱（首次註冊時顯示用）" style="margin-bottom:8px;">
+      <input id="authEmail" type="email" class="nickname-input" placeholder="電子信箱 Email" style="margin-bottom:8px;">
+      <input id="authPassword" type="password" class="nickname-input" placeholder="密碼（至少 6 碼）" style="margin-bottom:12px;">
+      <div id="authMsg" style="font-size:12px; color:#ce176f; margin-bottom:10px; min-height:16px;"></div>
+      <div class="modal-actions" style="margin-bottom:8px;">
+        <button id="btnSignUp" class="modal-cancel" type="button" style="background:#eee2cf; font-weight:700;">註冊新帳號</button>
+        <button id="btnSignIn" class="modal-confirm" type="button" style="background:#292826; color:#fff; font-weight:700;">立即登入</button>
+      </div>
+      <button id="guestLogin" type="button" style="width:100%; height:38px; border:0; border-radius:999px; background:transparent; color:#777; font-size:12px; cursor:pointer;">先以訪客身分逛逛 ›</button>
     </div>
-    <button id="guestLogin" type="button" style="width:100%; height:38px; border:0; border-radius:999px; background:transparent; color:#777; font-size:12px; cursor:pointer;">先以訪客身分逛逛 ›</button>
   </div>
-</div>
 
+  <!-- 照片光影模擬彈窗 -->
+  <div class="modal" id="lightModal">
+    <div class="modal-card light-card">
+      <button class="close-button" id="closeLight">×</button>
+      <h2>☀️ 照片光影模擬</h2>
+      <div class="light-stage" style="position:relative;overflow:hidden;border-radius:12px;margin:10px 0;">
+        <img id="modalPhoto" src="" alt="街角光影預覽" style="width:100%;display:block;">
+        <div id="lightOverlay" style="position:absolute;inset:0;pointer-events:none;transition:background .2s;"></div>
+        <div id="shadowLayer" style="position:absolute;inset:0;pointer-events:none;transition:all .2s;"></div>
+      </div>
+      <div id="modalAngles" style="font-size:12px;color:#7A7165;margin-bottom:8px;">方位角：0°　仰角：0°</div>
+      <label style="display:block;margin-bottom:8px;">日期：<input id="modalDate" type="date"></label>
+      <label style="display:block;">時間：<span id="modalTimeValue">16:30</span>
+        <input id="modalTime" type="range" min="300" max="1260" step="15" value="990" style="width:100%;">
+      </label>
+    </div>
+  </div>
+
+  <!-- 外部導航安全確認彈窗 -->
+  <div class="modal" id="navigationModal">
+    <div class="modal-card">
+      <h2>前往 Google 地圖導航</h2>
+      <p>即將開啟外部地圖導航，走在巷弄拍照時請留意往來車輛與行人安全。</p>
+      <div class="modal-actions">
+        <button id="navigationCancel" class="modal-cancel" type="button">取消</button>
+        <button id="navigationConfirm" class="modal-confirm" type="button">確認前往</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已隱藏地點回收桶彈窗 -->
+  <div class="modal" id="hiddenModal">
+    <div class="modal-card">
+      <button class="close-button" id="closeHidden">×</button>
+      <h2>已隱藏地點</h2>
+      <div id="hiddenList" style="max-height:260px;overflow-y:auto;margin:12px 0;"></div>
+      <div class="modal-actions">
+        <button id="clearHidden" class="modal-cancel" type="button">清空回收桶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 探索側邊欄 -->
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
   <aside class="explore-sidebar" id="exploreSidebar">
     <button class="sidebar-close" id="sidebarClose">×</button>
-    <section class="sidebar-section"><div class="account-status"><span class="account-avatar">訪</span><div><strong id="accountName">訪客探索模式</strong><div class="account-subtitle">免登入即可使用</div></div></div><button id="openLogin" class="account-button">登入 / 註冊</button></section>
-    <section class="sidebar-section"><h3>自由條件篩選</h3><label>主題篩選<select id="themeFilter"><option value="all">全部主題</option><option value="flower">🌸 花朵</option><option value="street">🍜 台味路邊攤</option><option value="night">🌙 夜景</option><option value="daily">☀️ 日常光影</option><option value="partner">☕ 特約小店</option></select></label><label>季節篩選<select id="seasonFilter"><option value="all">全部季節</option><option value="春季">春季</option><option value="夏季">夏季</option><option value="秋季">秋季</option><option value="冬季">冬季</option></select></label><button id="resetFilters" class="reset-filter-button">重設條件</button></section>
+    <section class="sidebar-section">
+      <div class="account-status">
+        <span class="account-avatar">訪</span>
+        <div>
+          <strong id="accountName">訪客探索模式</strong>
+          <div class="account-subtitle">免登入即可使用</div>
+        </div>
+      </div>
+      <button id="openLogin" class="account-button">登入 / 註冊</button>
+    </section>
 
-   <section class="sidebar-section">
+    <section class="sidebar-section">
+      <h3>自由條件篩選</h3>
+      <label>主題篩選
+        <select id="themeFilter">
+          <option value="all">全部主題</option>
+          <option value="flower">🌸 花朵</option>
+          <option value="street">🍜 台味路邊攤</option>
+          <option value="night">🌙 夜景</option>
+          <option value="daily">☀️ 日常光影</option>
+          <option value="partner">☕ 特約小店</option>
+        </select>
+      </label>
+      <label>季節篩選
+        <select id="seasonFilter">
+          <option value="all">全部季節</option>
+          <option value="春季">春季</option>
+          <option value="夏季">夏季</option>
+          <option value="秋季">秋季</option>
+          <option value="冬季">冬季</option>
+        </select>
+      </label>
+      <button id="resetFilters" class="reset-filter-button">重設條件</button>
+    </section>
+
+    <section class="sidebar-section">
       <div class="points-preview-card" id="openFullAchievements">
         <div>
           <span class="preview-label">感性點數與徽章</span>
@@ -98,250 +194,30 @@
         <span class="preview-arrow">查看全部 ›</span>
       </div>
     </section>
+
     <section class="sidebar-section">
       <button class="rail-list-item" id="sidebarSavedBtn" type="button">🔖 已儲存的感性清單</button>
       <button class="rail-list-item" id="sidebarRecentBtn" type="button">🕒 最近瀏覽的街角</button>
     </section>
-    
-    <section class="sidebar-section sidebar-hidden-section"><button id="sidebarHiddenButton" class="sidebar-hidden-button" type="button">已隱藏地點 (0)</button></section>
+
+    <section class="sidebar-section sidebar-hidden-section">
+      <button id="sidebarHiddenButton" class="sidebar-hidden-button" type="button">已隱藏地點 (0)</button>
+    </section>
   </aside>
 
-  <div class="modal" id="loginModal"><div class="modal-card login-card"><button class="close-button" id="closeLogin">×</button><h2>開始探索感性街角</h2><p>輸入暱稱即可體驗登入。</p><input id="nicknameInput" class="nickname-input" placeholder="你的暱稱"><div class="modal-actions"><button id="guestLogin" class="modal-cancel">以訪客身分略過</button><button id="nicknameLogin" class="modal-confirm">登入／體驗</button></div></div></div>
-  <div class="achievement-toast" id="achievementToast"><div class="toast-icon">🏅</div><div><strong id="toastTitle">成就解鎖</strong><div id="toastText"></div></div></div>
+  <!-- 成就解鎖通知 -->
+  <div class="achievement-toast" id="achievementToast">
+    <div class="toast-icon">🏅</div>
+    <div>
+      <strong id="toastTitle">成就解鎖</strong>
+      <div id="toastText"></div>
+    </div>
+  </div>
+
+  <input type="file" id="snapUploadInput" accept="image/*" hidden>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1.9.4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
-  <input type="file" id="snapUploadInput" accept="image/*" hidden>
   <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>
-
-<script>
-window.addEventListener('load', () => {
-  const LISTS_KEY = 'sensibility-lists-v2';
-  const RECENT_KEY = 'sensibility-recent-v1';
-  let userLists = [
-    { id: 'list-flower', name: '九重葛清單', icon: '🌸', spotIds: [] },
-    { id: 'list-cafe', name: '順遊咖啡', icon: '☕', spotIds: [] },
-    { id: 'list-snap', name: '同款打卡構圖', icon: '📸', spotIds: [] }
-  ];
-  try {
-    const raw = JSON.parse(localStorage.getItem(LISTS_KEY));
-    if (Array.isArray(raw) && raw.length) userLists = raw;
-  } catch {}
-
-  function saveLists() {
-    localStorage.setItem(LISTS_KEY, JSON.stringify(userLists));
-    drawRail();
-  }
-
-  function drawRail() {
-    const box = document.getElementById('railCustomLists');
-    if (!box) return;
-    box.innerHTML = `<div class="rail-divider"></div>` + userLists.map(l => `
-      <button class="rail-btn" type="button" data-open-list="${l.id}" title="${l.name}">
-        ${l.icon}
-        <span style="max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l.name}</span>
-      </button>
-    `).join('');
-    box.querySelectorAll('[data-open-list]').forEach(btn => {
-      btn.onclick = () => openListDetail(btn.dataset.openList);
-    });
-  }
-
-  function createNewList(autoAddSpotId) {
-    const name = prompt('請輸入新清單名稱（例如：台中九重葛巡禮）：');
-    if (!name || !name.trim()) return;
-    const icon = prompt('請輸入代表 Emoji 圖示（直接按確定預設 📍）：', '📍') || '📍';
-    const newList = {
-      id: 'list-' + Date.now(),
-      name: name.trim(),
-      icon: icon.trim().slice(0, 2) || '📍',
-      spotIds: autoAddSpotId ? [autoAddSpotId] : []
-    };
-    userLists.unshift(newList);
-    saveLists();
-    if (!autoAddSpotId) openSaved();
-  }
-
-  function updateMainSaveBtn(body, spot) {
-    let btn = body.querySelector('#mainSaveSpotBtn');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'mainSaveSpotBtn';
-      btn.type = 'button';
-      btn.className = 'upload-snap-btn';
-      btn.style.margin = '10px 0';
-      btn.style.borderStyle = 'solid';
-      body.querySelector('.place')?.after(btn);
-    }
-    const savedIn = userLists.filter(l => l.spotIds.includes(spot.id));
-    if (savedIn.length > 0) {
-      btn.style.background = '#5C5346';
-      btn.style.color = '#FAF8F5';
-      btn.textContent = `★ 已儲存（${savedIn.map(l => l.name).join('、')}）▾`;
-    } else {
-      btn.style.background = '#F4F1EA';
-      btn.style.color = '#5C5346';
-      btn.textContent = '☆ 儲存地點';
-    }
-    btn.onclick = () => openClassifyModal(body, spot);
-  }
-
-  function openClassifyModal(body, spot) {
-    document.getElementById('classifyModal')?.remove();
-    const modal = document.createElement('div');
-    modal.id = 'classifyModal';
-    modal.className = 'modal open';
-    modal.style.zIndex = '2500';
-    modal.innerHTML = `
-      <div class="modal-card" style="max-width:340px;text-align:left;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;">儲存至清單</h3>
-          <button type="button" id="closeClassify" style="border:none;background:none;font-size:20px;cursor:pointer;">×</button>
-        </div>
-        <button type="button" id="modalAddListBtn" class="new-list-btn" style="margin:6px 0 12px;padding:8px;">＋ 新增清單</button>
-        <div id="classifyListItems" style="max-height:240px;overflow-y:auto;"></div>
-        <button type="button" id="doneClassify" class="submit-button" style="width:100%;margin-top:12px;">完成</button>
-      </div>`;
-    document.body.appendChild(modal);
-
-    const renderChecks = () => {
-      const box = modal.querySelector('#classifyListItems');
-      box.innerHTML = userLists.map(l => {
-        const checked = l.spotIds.includes(spot.id);
-        return `
-          <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 6px;border-bottom:1px solid #EAE5DC;cursor:pointer;">
-            <span>${l.icon} <strong>${l.name}</strong></span>
-            <input type="checkbox" data-check-list="${l.id}" ${checked ? 'checked' : ''} style="width:18px;height:18px;accent-color:#5C5346;">
-          </label>`;
-      }).join('');
-
-      box.querySelectorAll('[data-check-list]').forEach(chk => {
-        chk.onchange = () => {
-          const list = userLists.find(x => x.id === chk.dataset.checkList);
-          if (!list) return;
-          if (chk.checked && !list.spotIds.includes(spot.id)) list.spotIds.push(spot.id);
-          if (!chk.checked) list.spotIds = list.spotIds.filter(id => id !== spot.id);
-          saveLists();
-          updateMainSaveBtn(body, spot);
-        };
-      });
-    };
-
-    renderChecks();
-    modal.querySelector('#modalAddListBtn').onclick = () => {
-      createNewList(spot.id);
-      renderChecks();
-      updateMainSaveBtn(body, spot);
-    };
-    const close = () => modal.remove();
-    modal.querySelector('#closeClassify').onclick = close;
-    modal.querySelector('#doneClassify').onclick = close;
-    modal.onclick = e => { if (e.target === modal) close(); };
-  }
-
-  const sheetContent = document.getElementById('spotSheetContent');
-  if (sheetContent) {
-    const observer = new MutationObserver(() => {
-      const body = sheetContent.querySelector('.film-card-body');
-      if (!body || body.querySelector('#mainSaveSpotBtn')) return;
-      const title = body.querySelector('h2')?.textContent?.trim();
-      const all = typeof visible === 'function' ? visible() : [];
-      const spot = (typeof currentSpot !== 'undefined' && currentSpot && currentSpot.name === title)
-        ? currentSpot
-        : all.find(s => s.name === title);
-      if (!spot) return;
-
-      let ids = [];
-      try { ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
-      ids = [spot.id, ...ids.filter(id => id !== spot.id)].slice(0, 15);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
-      updateMainSaveBtn(body, spot);
-    });
-    observer.observe(sheetContent, { childList: true });
-  }
-
-  function jumpToSpot(id, all) {
-    const target = all.find(x => x.id === id);
-    if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
-      map.flyTo([target.lat, target.lng], 15);
-      openSpotSheet(target);
-    }
-  }
-
-  function openSaved() {
-    document.getElementById('exploreSidebar')?.classList.remove('open');
-    document.getElementById('sidebarOverlay')?.classList.remove('open');
-    const sheet = document.getElementById('spotSheet');
-    const content = document.getElementById('spotSheetContent');
-    if (!sheet || !content) return;
-    const allIds = typeof visible === 'function' ? visible().map(s => s.id) : [];
-    content.innerHTML = `
-      <h2>🔖 已儲存的清單</h2>
-      <button class="new-list-btn" id="btnNewList" type="button">＋ 新增清單</button>
-      <div>${userLists.map(l => {
-        const count = l.spotIds.filter(id => allIds.includes(id)).length;
-        return `<div class="saved-list-row" data-view-list="${l.id}">
-          <div class="saved-list-icon">${l.icon}</div>
-          <div><strong>${l.name}</strong><div class="place">私人 · ${count} 個地點</div></div>
-        </div>`;
-      }).join('')}</div>`;
-    sheet.classList.add('open');
-    content.querySelector('#btnNewList').onclick = () => createNewList();
-    content.querySelectorAll('[data-view-list]').forEach(r => r.onclick = () => openListDetail(r.dataset.viewList));
-  }
-
-  function openListDetail(listId) {
-    const list = userLists.find(x => x.id === listId);
-    if (!list) return openSaved();
-    document.getElementById('exploreSidebar')?.classList.remove('open');
-    document.getElementById('sidebarOverlay')?.classList.remove('open');
-    const sheet = document.getElementById('spotSheet');
-    const content = document.getElementById('spotSheetContent');
-    const all = typeof visible === 'function' ? visible() : [];
-    const items = list.spotIds.map(id => all.find(s => s.id === id)).filter(Boolean);
-    content.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-        <button type="button" id="btnBackSaved" style="border:none;background:#EFECE4;border-radius:8px;padding:4px 10px;cursor:pointer;">‹ 返回</button>
-        <h2 style="margin:0;">${list.icon} ${list.name}</h2>
-      </div>
-      <div class="place" style="margin-bottom:14px;">私人 · ${items.length} 個地點</div>
-      <div>${items.length ? items.map(s => `
-        <div class="drawer-spot-item" data-jump="${s.id}">
-          <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
-        </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個清單還是空的，點開地圖景點即可加入！</p>'}</div>`;
-    sheet.classList.add('open');
-    content.querySelector('#btnBackSaved').onclick = openSaved;
-    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => jumpToSpot(el.dataset.jump, all));
-  }
-
-  function openRecent() {
-    document.getElementById('exploreSidebar')?.classList.remove('open');
-    document.getElementById('sidebarOverlay')?.classList.remove('open');
-    const sheet = document.getElementById('spotSheet');
-    const content = document.getElementById('spotSheetContent');
-    let ids = [];
-    try { ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
-    const all = typeof visible === 'function' ? visible() : [];
-    const items = ids.map(id => all.find(s => s.id === id)).filter(Boolean);
-    content.innerHTML = `<h2>🕒 最近瀏覽的街角</h2><div style="margin-top:12px;">${items.length ? items.map(s => `
-      <div class="drawer-spot-item" data-jump="${s.id}">
-        <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
-      </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}</div>`;
-    sheet.classList.add('open');
-    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => jumpToSpot(el.dataset.jump, all));
-  }
-
-  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-    bind('railMenuBtn', () => {
-    document.getElementById('exploreSidebar')?.classList.add('open');
-    document.getElementById('sidebarOverlay')?.classList.add('open');
-  });
-  bind('railSavedBtn', openSaved);
-  bind('railRecentBtn', openRecent);
-  bind('sidebarSavedBtn', openSaved);
-  bind('sidebarRecentBtn', openRecent);
-  drawRail();
-});
-</script>
