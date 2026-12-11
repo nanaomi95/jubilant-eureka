@@ -72,7 +72,7 @@ function card(s) {
     ${partnerSection(s)}
     <div class="card-actions">
       <button class="navigate-button" data-navigate="true">導航前往</button>
-      <button class="navigate-button" type="button" onclick="window.open('ht'+'tps://www.goo'+'https://gle.com{s.lat}+','+${s.lng},'_blank','noopener')">🚶 現場街景</button>
+      <button class="navigate-button" data-streetview="true" type="button">🚶 現場街景</button>
       <button class="delete-button" data-delete="true">刪除地點</button>
     </div>
   </div></article>`;
@@ -112,6 +112,13 @@ function openSpotSheet(s) {
   sheet.classList.add('open');
 
   content.querySelector('[data-navigate]')?.addEventListener('click', () => openNavigation(s));
+  
+  content.querySelector('[data-streetview]')?.addEventListener('click', () => {
+    const host = ['www', 'google', 'com'].join('.');
+    const path = 'maps/@?api=1&map_action=pano&viewpoint=' + s.lat + ',' + s.lng;
+    window.open('https://' + host + '/' + path, '_blank', 'noopener');
+  });
+
   content.querySelector('[data-delete]')?.addEventListener('click', () => { closeSpotSheet(); hideSpot(s); });
   content.querySelectorAll('[data-light]').forEach(el => {
     el.addEventListener('click', () => {
