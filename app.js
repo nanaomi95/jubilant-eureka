@@ -16,20 +16,92 @@ function outfit(color){const m={bougainvillea:['洋紅九重葛穿搭建議','�
 function km(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),p=rad(a.lat),q=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dLng/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
 function partnerSection(s){const near=visible().filter(p=>p.theme==='partner'&&p.id!==s.id).map(p=>({...p,distance:km(s,p)})).filter(p=>p.distance<=1).sort((a,b)=>a.distance-b.distance);if(!near.length)return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div>附近暫無特約店家</div></div>';return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${near.map(p=>`<div class="partner-item"><strong>${p.name}</strong><span>約 ${p.distance<.1?(p.distance*1000).toFixed(0)+' 公尺':p.distance.toFixed(2)+' 公里'}</span><span class="partner-offer">合作優惠：${p.offer||'出示地圖享優惠'}</span></div>`).join('')}</div>`}
 
+// 讀取該地點本機上傳的街拍照片
+function getSnapPhotos(s) {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('snap-photos-' + s.id) || '[]'); } catch {}
+  const base = s.photos && s.photos.length ? s.photos : (s.photo ? [s.photo] : []);
+  // 優先顯示剛上傳的照片，不足3張再用原本的補齊
+  const merged = [...saved, ...base.filter(u => u && !u.includes('unsplash.com'))];
+  return merged;
+}
+
 function card(s) {
-  const photos = s.photos && s.photos.length ? s.photos : (s.photo ? [s.photo] : []);
-  let photoHtml = '';
-  if (photos.length >= 3) {
-    photoHtml = `<div class="snap-gallery"><div class="snap-main" data-light="true"><img src="${photos[0]}" alt="${s.name}"><span class="snap-tag">📸 構圖示範</span></div><div class="snap-side"><div class="snap-sub" data-light="true"><img src="${photos[1]}" alt="現場氛圍"><span class="snap-tag">✨ 現場氛圍</span></div><div class="snap-sub" data-light="true"><img src="${photos[2]}" alt="街角細節"><span class="snap-tag">🌿 細節特寫</span></div></div></div>`;
-  } else if (photos.length > 0) {
-    photoHtml = `<div class="snap-gallery single-photo"><div class="snap-main" data-light="true"><img src="${photos[0]}" alt="${s.name}"><span class="snap-tag">📸 點擊體驗光影模擬</span></div></div>`;
-  }
+  const photos = getSnapPhotos(s);
+  const p0 = photos[0] || '';
+  const p1 = photos[1] || '';
+  const p2 = photos[2] || '';
+
+  // 永遠顯示三格拼貼牆，沒照片時顯示漂亮的「點擊上傳」空格
+  const photoHtml = `
+    <div class="snap-gallery">
+      <div class="snap-main" ${p0 ? 'data-light="true"' : 'data-upload="true"'}>
+        ${p0 ? `<img src="${p0}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 點擊上傳<br>構圖示範</div>'}
+        <span class="snap-tag">📸 構圖示範</span>
+      </div>
+      <div class="snap-side">
+        <div class="snap-sub" ${p1 ? 'data-light="true"' : 'data-upload="true"'}>
+          ${p1 ? `<img src="${p1}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 補上照片</div>'}
+          <span class="snap-tag">✨ 現場氛圍</span>
+        </div>
+        <div class="snap-sub" ${p2 ? 'data-light="true"' : 'data-upload="true"'}>
+          ${p2 ? `<img src="${p2}" onerror="this.style.display='none'">` : '<div class="snap-empty">＋ 補上照片</div>'}
+          <span class="snap-tag">🌿 細節特寫</span>
+        </div>
+      </div>
+    </div>`;
+
   let style = '';
   if (s.theme === 'flower' && s.flowerColor) {
     const o = outfit(s.flowerColor);
     style = `<div class="outfit-card"><strong>👗 ${o[0]}</strong><br>${o[1]}</div>`;
   }
-  return `<article class="film-card sheet-mode"><div class="film-card-body"><h2>${s.name}</h2><div class="place">${s.country || ''} · ${s.city || ''}</div>${photoHtml}<dl><dt>季節</dt><dd>${s.season || '未指定'}</dd><dt>黃金時間</dt><dd>${s.goldenTime || s.time || '未指定'}</dd><dt>感性筆記</dt><dd>${s.note || '尚無筆記'}</dd></dl>${style}${photos.length ? '<button class="light-button" data-light="true">☀️ 進入照片光影模擬</button>' : ''}${partnerSection(s)}<div class="card-actions"><button class="navigate-button" data-navigate="true">導航前往</button><button class="delete-button" data-delete="true">刪除地點</button></div></div></article>`;
+
+  return `<article class="film-card sheet-mode"><div class="film-card-body">
+    <h2>${s.name}</h2>
+    <div class="place">${s.country || ''} · ${s.city || ''}</div>
+    ${photoHtml}
+    <button class="upload-snap-btn" data-upload="true" type="button">📸 上傳街拍 / 新增打卡照</button>
+    <dl>
+      <dt>季節</dt><dd>${s.season || '未指定'}</dd>
+      <dt>黃金時間</dt><dd>${s.goldenTime || s.time || '未指定'}</dd>
+      <dt>感性筆記</dt><dd>${s.note || '尚無筆記'}</dd>
+    </dl>
+    ${style}
+    ${p0 ? '<button class="light-button" data-light="true">☀️ 進入照片光影模擬</button>' : ''}
+    ${partnerSection(s)}
+    <div class="card-actions">
+      <button class="navigate-button" data-navigate="true">導航前往</button>
+      <a class="navigate-button street-view-btn" href="https://google.com{s.lat},${s.lng}" target="_blank" rel="noopener">🚶 現場街景</a>
+      <button class="delete-button" data-delete="true">刪除地點</button>
+    </div>
+  </div></article>`;
+}
+
+// 壓縮並儲存上傳的照片
+function handleSnapUpload(file, spot) {
+  if (!file || !spot) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 800;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const compressed = canvas.toDataURL('image/jpeg', 0.78);
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('snap-photos-' + spot.id) || '[]'); } catch {}
+      saved.unshift(compressed); // 新照片放最前面
+      localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 6)));
+      spot.photo = compressed; // 同步更新光影模擬用的主圖
+      openSpotSheet(spot); // 立刻重新整理大卡片顯示新照片
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function openSpotSheet(s) {
@@ -38,10 +110,26 @@ function openSpotSheet(s) {
   const content = document.getElementById('spotSheetContent');
   content.innerHTML = card(s);
   sheet.classList.add('open');
+
   content.querySelector('[data-navigate]')?.addEventListener('click', () => openNavigation(s));
   content.querySelector('[data-delete]')?.addEventListener('click', () => { closeSpotSheet(); hideSpot(s); });
-  content.querySelectorAll('[data-light]').forEach(el => el.addEventListener('click', () => openLight(s)));
+  content.querySelectorAll('[data-light]').forEach(el => {
+    el.addEventListener('click', () => {
+      const photos = getSnapPhotos(s);
+      if (photos[0]) s.photo = photos[0];
+      openLight(s);
+    });
+  });
+  content.querySelectorAll('[data-upload]').forEach(el => {
+    el.addEventListener('click', () => {
+      const input = document.getElementById('snapUploadInput');
+      input.value = '';
+      input.onchange = e => handleSnapUpload(e.target.files[0], s);
+      input.click();
+    });
+  });
 }
+
 function closeSpotSheet() { document.getElementById('spotSheet')?.classList.remove('open'); }
 document.getElementById('closeSheet')?.addEventListener('click', closeSpotSheet);
 map.on('click', closeSpotSheet);
