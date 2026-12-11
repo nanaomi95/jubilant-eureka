@@ -17,11 +17,11 @@
   </div>
   
   <!-- 電腦版左側極簡快捷列（模仿 Google 地圖最左邊那一條） -->
-  <nav class="left-rail" id="leftRail">
+     <nav class="left-rail" id="leftRail">
     <button class="rail-btn" id="railMenuBtn" type="button" title="主選單">☰</button>
-    <button class="rail-btn" id="railSavedBtn" type="button" title="已儲存分類">🔖<span>已儲存</span></button>
+    <button class="rail-btn" id="railSavedBtn" type="button" title="已儲存">🔖<span>已儲存</span></button>
     <button class="rail-btn" id="railRecentBtn" type="button" title="最近瀏覽">🕒<span>最近</span></button>
-    <button class="rail-btn" id="railProfileBtn" type="button" title="感性成就">🏅<span>成就</span></button>
+    <div id="railCustomLists" style="display:flex;flex-direction:column;gap:12px;width:100%;align-items:center;"></div>
   </nav>
 
   <div id="map"></div>
