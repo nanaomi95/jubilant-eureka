@@ -467,3 +467,109 @@ document.getElementById('openFullAchievements')?.addEventListener('click', () =>
 });
 
 renderLeftRailLists();
+
+// ===== Supabase 初始化（請到 supabase.com 免費建專案並填入這兩個值） =====
+const SUPABASE_URL = '你的_SUPABASE_PROJECT_URL';
+const SUPABASE_ANON_KEY = '你的_SUPABASE_ANON_KEY';
+const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+let currentUser = null; // 儲存目前登入的全球用戶資訊
+
+// 更新側邊欄的帳號顯示狀態
+function updateAccountUI(user) {
+  currentUser = user;
+  const nameEl = document.getElementById('accountName');
+  const subEl = document.querySelector('.account-subtitle');
+  const avatarEl = document.querySelector('.account-avatar');
+  const openBtn = document.getElementById('openLogin');
+
+  if (user) {
+    const displayName = user.user_metadata?.nickname || user.email.split('@')[0];
+    if (nameEl) nameEl.textContent = displayName;
+    if (subEl) subEl.textContent = user.email;
+    if (avatarEl) avatarEl.textContent = displayName.charAt(0).toUpperCase();
+    if (openBtn) openBtn.textContent = '登出帳號';
+  } else {
+    if (nameEl) nameEl.textContent = '訪客探索模式';
+    if (subEl) subEl.textContent = '免登入即可使用';
+    if (avatarEl) avatarEl.textContent = '訪';
+    if (openBtn) openBtn.textContent = '登入 / 註冊';
+  }
+}
+
+// 綁定登入彈窗事件
+function initAuth() {
+  const modal = document.getElementById('loginModal');
+  const msgEl = document.getElementById('authMsg');
+  const openBtn = document.getElementById('openLogin');
+
+  // 點擊側邊欄「登入 / 註冊」或「登出帳號」
+  openBtn?.addEventListener('click', async () => {
+    if (currentUser && sb) {
+      await sb.auth.signOut();
+      updateAccountUI(null);
+      return;
+    }
+    if (msgEl) msgEl.textContent = '';
+    modal?.classList.add('open');
+  });
+
+  document.getElementById('closeLogin')?.addEventListener('click', () => modal?.classList.remove('open'));
+  document.getElementById('guestLogin')?.addEventListener('click', () => modal?.classList.remove('open'));
+
+  // 註冊新帳號
+  document.getElementById('btnSignUp')?.addEventListener('click', async () => {
+    if (!sb) return (msgEl.textContent = '請先在 app.js 填入 Supabase 網址與金鑰');
+    const nickname = document.getElementById('authNickname').value.trim();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!email || password.length < 6) return (msgEl.textContent = '請輸入有效 Email 與至少 6 碼密碼');
+    msgEl.textContent = '註冊處理中...';
+
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { nickname: nickname || email.split('@')[0] } }
+    });
+
+    if (error) {
+      msgEl.textContent = '註冊失敗：' + error.message;
+    } else {
+      msgEl.style.color = '#2c6e49';
+      msgEl.textContent = '註冊成功！已自動為您登入。';
+      updateAccountUI(data.user);
+      setTimeout(() => modal?.classList.remove('open'), 800);
+    }
+  });
+
+  // 立即登入
+  document.getElementById('btnSignIn')?.addEventListener('click', async () => {
+    if (!sb) return (msgEl.textContent = '請先在 app.js 填入 Supabase 網址與金鑰');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    if (!email || !password) return (msgEl.textContent = '請輸入 Email 與密碼');
+    msgEl.textContent = '驗證中...';
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      msgEl.style.color = '#ce176f';
+      msgEl.textContent = '登入失敗：帳號或密碼錯誤';
+    } else {
+      updateAccountUI(data.user);
+      modal?.classList.remove('open');
+    }
+  });
+
+  // 網頁重新整理時，自動恢復登入狀態
+  if (sb) {
+    sb.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) updateAccountUI(data.session.user);
+    });
+  }
+}
+
+initAuth();
