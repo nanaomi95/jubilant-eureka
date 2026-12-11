@@ -210,62 +210,31 @@
   margin-bottom: 4px !important;
 }
 
-/* 1. 強制喚回並定位左下角「圖層切換」按鈕 */
+/* 1. 解除右上角釘死，把圖層切換按鈕拉回左下角 */
+.leaflet-top.leaflet-right,
 .leaflet-bottom.leaflet-left {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  position: fixed !important;
+  top: auto !important;
+  right: auto !important;
   bottom: 20px !important;
   left: 16px !important;
+  position: fixed !important;
   z-index: 1000 !important;
 }
 .leaflet-control-layers {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
   display: block !important;
+  width: 44px !important;
+  height: 44px !important;
   background: #FAF8F5 !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
-}
-
-/* 2. 清空舊工具列衝突，重新排成：中間「紀錄街角」+ 右下「定位與縮放」 */
-#bottomToolbar {
-  all: unset;
-  position: fixed;
-  bottom: 20px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  z-index: 990;
-}
-#bottomToolbar .record-button {
-  pointer-events: auto;
-  margin: 0 !important;
-}
-#bottomToolbar .zoom-controls {
-  all: unset;
-  position: fixed;
-  right: 16px;
-  bottom: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: auto;
-  z-index: 995;
-}
-#bottomToolbar .zoom-button {
-  width: 42px !important;
-  height: 42px !important;
-  border-radius: 12px !important;
-  background: #FAF8F5 !important;
   border: 1px solid #E2DCD0 !important;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 18px !important;
-  cursor: pointer;
-  margin: 0 !important;
+}
+.leaflet-control-layers-expanded {
+  width: auto !important;
+  height: auto !important;
 }
