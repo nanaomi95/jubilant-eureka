@@ -459,7 +459,7 @@ body {
   background: #FAF8F5;
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
-  height: 85vh;
+  height: 62vh;
   transform: translateY(105%);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
