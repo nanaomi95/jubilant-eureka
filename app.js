@@ -61,7 +61,7 @@ function renderMarkers() {
   });
 }
 
-async function init(){const r=await fetch('spots.json');defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
+async function init(){const r=await fetch('spots.json?v=2');defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
 
 function showSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.add('active')}
 function hideSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.remove('active')}
