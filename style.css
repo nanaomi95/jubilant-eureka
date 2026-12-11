@@ -281,3 +281,13 @@
   gap: 6px !important;
   white-space: nowrap !important;
 }
+
+/* 自製左下角一鍵切換圖層按鈕 */
+.leaflet-bottom.leaflet-left {
+  bottom: 20px !important;
+  left: 16px !important;
+  z-index: 1000 !important;
+}
+.leaflet-bottom.leaflet-left .zoom-button {
+  margin: 0 !important;
+}
