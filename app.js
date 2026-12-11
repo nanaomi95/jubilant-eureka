@@ -168,25 +168,6 @@ async function init() {
   if (typeof updateProgressUI === 'function') updateProgressUI();
 }
 
-
-function renderMarkers() {
-  markers.forEach(m => m.remove());
-  markers = [];
-  filtered().forEach(s => {
-    const m = L.marker([s.lat, s.lng], { icon: markerIcon(s) }).addTo(map);
-    m.sensibilitySpot = s;
-    m.on('click', (e) => {
-      L.DomEvent.stopPropagation(e);
-      openSpotSheet(s);
-      const targetPoint = map.project([s.lat, s.lng], 15).add([0, 140]);
-      map.setView(map.unproject(targetPoint, 15), 15, { animate: true, duration: 0.8 });
-    });
-    markers.push(m);
-  });
-}
-
-async function init(){const r=await fetch(`spots.json?v=${Date.now()}`);defaults=(await r.json()).map(s=>({...s,goldenTime:s.time||s.goldenTime||'',shadowType:'open'}));renderMarkers();updateHiddenButton();updateProgressUI()}
-
 function showSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.add('active')}
 function hideSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.remove('active')}
 
@@ -469,8 +450,8 @@ document.getElementById('openFullAchievements')?.addEventListener('click', () =>
 renderLeftRailLists();
 
 // ===== Supabase 初始化（請到 supabase.com 免費建專案並填入這兩個值） =====
-const SUPABASE_URL = '你的_SUPABASE_PROJECT_URL';
-const SUPABASE_ANON_KEY = '你的_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://udnogmlroodlrgxefsws.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_I4oosNpbCDBOdLmhEnDzng_BB2wVXij';
 const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
@@ -573,9 +554,3 @@ function initAuth() {
 }
 
 initAuth();
-
-{
-const SUPABASE_URL = 'https://udnogmlroodlrgxefsws.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_I4oosNpbCDBOdLmhEnDzng_BB2wVXij';
-}
-
