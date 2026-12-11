@@ -254,3 +254,6 @@ document.getElementById('zoomOutButton').addEventListener('click',function(){map
   background: #E2DCD0;
   margin: 2px 0;
 }
+
+if (typeof renderLeftRailLists === 'function') renderLeftRailLists();
+if (typeof init === 'function' && (!markers || !markers.length)) init();
