@@ -1,105 +1,398 @@
 /* ===== 基礎與地圖 ===== */
-:root{--ink:#292826;--paper:#f7f4ec;--line:rgba(41,40,38,.14);--accent:#9b6b43}*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#e9e6df}#map{width:100%;height:100vh}
+:root {
+  --ink: #292826;
+  --paper: #f7f4ec;
+  --line: rgba(41, 40, 38, .14);
+  --accent: #9b6b43;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: #e9e6df;
+}
+#map { width: 100%; height: 100vh; }
+
 /* ===== 搜尋與選單 ===== */
-.search-wrap{position:fixed;z-index:1100;top:14px;left:14px;width:min(430px,calc(100% - 28px))}.search-box{height:52px;display:flex;align-items:center;background:#fff;border-radius:26px;box-shadow:0 5px 18px rgba(30,30,30,.18);padding:4px}.menu-button{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:#fff;font-size:20px;cursor:pointer}.search-box input{flex:1;height:44px;border:0;outline:0;padding:0 8px;font-size:15px}.search-submit{width:44px;height:44px;border:0;border-radius:50%;background:transparent;font-size:19px;cursor:pointer}
-/* ===== 控制按鈕 ===== */
-.record-button{position:fixed;z-index:1001;right:18px;bottom:28px;height:46px;padding:0 18px;border:0;border-radius:999px;background:#292826;color:#fff;box-shadow:0 10px 28px rgba(41,40,38,.28);font:inherit;font-weight:700;cursor:pointer}.locate-button{position:fixed;z-index:1001;right:18px;bottom:86px;width:46px;height:46px;border:0;border-radius:50%;background:#fff;color:#1a73e8;box-shadow:0 8px 24px rgba(41,40,38,.24);font-size:21px;cursor:pointer}
-/* ===== 選點提示：預設完全隱藏 ===== */
-.selection-banner{display:none!important;position:fixed;z-index:1250}.selection-banner.active{display:block!important;left:50%;bottom:18px;transform:translateX(-50%);width:calc(100% - 32px);max-width:520px;padding:11px 16px;border-radius:12px;background:#292826;color:#fff;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.24)}
-/* ===== 側邊欄 ===== */
-.sidebar-overlay{position:fixed;z-index:1300;inset:0;background:rgba(25,25,25,.28);opacity:0;pointer-events:none}.sidebar-overlay.open{opacity:1;pointer-events:auto}.explore-sidebar{position:fixed;z-index:1400;left:0;top:0;width:min(350px,88vw);height:100vh;overflow-y:auto;background:#f8f5ed;box-shadow:14px 0 40px rgba(35,35,35,.18);transform:translateX(-105%);transition:.28s}.explore-sidebar.open{transform:translateX(0)}.sidebar-close{position:absolute;right:12px;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:24px}.sidebar-section{padding:18px;border-bottom:1px solid var(--line)}.sidebar-section h3{margin:0 0 12px;font-size:14px}.account-status{display:flex;align-items:center;gap:10px}.account-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#292826;color:#fff}.account-subtitle{color:#777;font-size:12px}.account-button,.reset-filter-button,.sidebar-hidden-button{width:100%;height:42px;margin-top:12px;border:0;border-radius:999px;background:#eee;font:inherit;font-weight:700;cursor:pointer}.sidebar-section label{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12px;font-weight:700}.sidebar-section select{height:42px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 10px}.points-row{display:flex;justify-content:space-between}.points-row strong{display:block;font-size:22px}.level-badge{padding:7px 10px;border-radius:999px;background:#eee2cf;font-size:12px;font-weight:800}.badge-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.achievement-badge{min-height:112px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;filter:grayscale(.8);opacity:.58}.achievement-badge.unlocked{filter:none;opacity:1;background:#fffaf0}.achievement-badge span{display:block;font-size:24px}.achievement-badge strong{display:block;margin-top:6px;font-size:12px}.achievement-badge small{display:block;margin-top:4px;color:#777;font-size:10px}.sidebar-hidden-section{border-bottom:0}
-/* ===== 紀錄表單 ===== */
-.record-panel{position:fixed;z-index:1200;top:0;right:0;width:min(390px,92vw);height:100vh;padding:20px;overflow-y:auto;background:rgba(248,246,239,.98);box-shadow:-14px 0 40px rgba(42,39,32,.18);transform:translateX(105%);transition:.28s}.record-panel.open{transform:translateX(0)}.close-button{position:absolute;top:14px;right:14px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;font-size:24px}.record-panel input,.record-panel textarea,.record-panel select{width:100%;margin:5px 0 10px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}.search-row{display:flex;gap:8px}.search-row input{flex:1}.search-row button,.submit-button{height:42px;border:0;border-radius:999px;padding:0 12px;background:#292826;color:#fff}.submit-button{width:100%;background:var(--accent);font-weight:700}.outfit-preview{margin:4px 0 12px;padding:10px;border-left:3px solid #d65c93;background:#fff5fa;border-radius:8px;font-size:12px}
-/* ===== 圖釘與卡片 ===== */
-.theme-marker-wrap{width:42px;height:42px;border:4px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 7px 16px rgba(25,25,25,.38);transition:.18s}.theme-marker-wrap.flower{background:#ce176f}.theme-marker-wrap.street{background:#e84e32}.theme-marker-wrap.night{background:#26316f}.theme-marker-wrap.daily{background:#c98928}.theme-marker-wrap.partner{background:#70472f}.partner-badge{position:absolute;right:-15px;top:-12px;padding:3px 6px;border-radius:8px;background:#fff;color:#70472f;font-size:9px;font-weight:900}.leaflet-popup-content-wrapper{border-radius:12px;background:#f7f4ec}.leaflet-popup-content{margin:0}.film-card{width:250px}.film-card-photo-frame{width:250px;height:158px;overflow:hidden;border-radius:11px 11px 0 0}.film-card-photo{width:100%;height:100%;object-fit:cover}.film-card-body{padding:14px 16px 16px}.film-card h2{margin:0}.place{color:#88745f;font-size:12px}.film-card dt{margin-top:8px;color:var(--accent);font-size:11px;font-weight:700}.film-card dd{margin:3px 0}.partner-section{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.partner-item{display:grid;grid-template-columns:1fr auto;font-size:12px;padding:6px 0}.partner-offer{grid-column:1/-1;color:#8a4a2d}.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.card-actions button,.light-button{height:38px;border:0;border-radius:999px;font:inherit;font-weight:700}.navigate-button{background:#292826;color:#fff}.delete-button{background:#ede5dd}.light-button{width:100%;margin-top:10px;background:#8c6a49;color:#fff}
-/* ===== Modal、回收桶、成就 ===== */
-.modal,.light-modal{position:fixed;z-index:2000;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,18,17,.75)}.modal.open,.light-modal.open{display:flex}.modal-card{width:min(460px,calc(100% - 32px));border-radius:16px;padding:22px;background:#fff}.hidden-modal-card{max-height:70vh}.hidden-list{max-height:360px;overflow-y:auto}.hidden-item{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:9px 0}.hidden-thumb{width:58px;height:58px;border-radius:8px;background:#ddd;object-fit:cover}.hidden-item button{height:36px;border:0;border-radius:999px;background:#292826;color:#fff}.clear-button{width:100%;height:42px;border:0;border-radius:999px;background:#eee}.achievement-toast{position:fixed;z-index:2200;top:18px;left:50%;transform:translate(-50%,-140px);display:flex;gap:10px;width:min(390px,calc(100% - 24px));padding:12px;border-radius:14px;background:#292826;color:#fff;transition:.35s}.achievement-toast.show{transform:translate(-50%,0)}.toast-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#f1c66d}.nickname-input{width:100%;height:44px;border:1px solid var(--line);border-radius:9px;padding:0 12px}.modal-actions{display:flex;gap:8px}.modal-actions button{flex:1;height:42px;border:0;border-radius:999px}
-/* ===== 光影賞圖 ===== */
-.light-modal{z-index:2100;background:rgba(18,18,17,.92)}.light-modal-inner{width:min(1000px,94vw)}.light-close{position:absolute;top:18px;right:22px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:24px}.light-stage{position:relative;width:min(900px,94vw);height:min(58vh,560px);overflow:hidden;border-radius:14px}.light-stage img{width:100%;height:100%;object-fit:cover}.light-overlay,.shadow-layer{position:absolute;inset:0;pointer-events:none}.shadow-layer{inset:-15%;mix-blend-mode:multiply}.modal-controls{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-top:14px;color:#fff}.modal-controls label{display:flex;flex-direction:column}.modal-controls input{accent-color:#f2b76b}#modalAngles{color:#ddd}
-@media(max-width:620px){.search-wrap{left:8px;top:8px;width:calc(100% - 16px)}.record-button{right:12px;bottom:18px}.locate-button{right:12px;bottom:74px}.film-card,.film-card-photo-frame{width:220px}.modal-controls{grid-template-columns:1fr}.achievement-toast{top:10px}}@media(max-width:375px){.search-wrap{width:calc(100% - 32px)}.search-box{height:40px}.menu-button{width:36px;height:36px;font-size:18px}.search-box input{height:36px;font-size:14px}.search-submit{width:36px;height:36px;font-size:18px}.record-button{right:10px;bottom:14px;height:42px;padding:0 14px}.locate-button{right:10px;bottom:66px;width:42px;height:42px;font-size:18px}.film-card{width:100%}.film-card-photo-frame{width:100%;height:80px}.film-card-body{padding:12px 14px 14px}.film-card h2{font-size:16px}.place{font-size:10px}.film-card dt{font-size:10px}.film-card dd{font-size:12px}.partner-section{margin-top:10px;padding-top:8px}.partner-item{font-size:10px;padding:4px 0}.card-actions{grid-template-columns:1fr}.card-actions button,.light-button{height:34px;font-size:14px}.navigate-button{background:#292826;color:#fff}.delete-button{background:#ede5dd}.light-button{width:100%;margin-top:8px;background:#8c6a49;color:#fff}.modal-card{width:calc(100% - 32px);padding:18px}.hidden-item{grid-template-columns:50px 1fr auto}.hidden-thumb{width:50px;height:50px}.hidden-item button{height:32px}.clear-button{height:40px}.achievement-toast{top:8px;padding:10px;font-size:14px}.toast-icon{width:36px;height:36px;font-size:18px}}
-#map .leaflet-control-container{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:4000}.leaflet-control-attribution,.leaflet-control-zoom{display:none!important}.leaflet-control-layers{position:absolute;top:14px;right:14px;pointer-events:auto;z-index:4010}.leaflet-control-layers-toggle{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#1a73e8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}.leaflet-control-layers-toggle:hover{background:#f7f4ec}.leaflet-control-layers-list{display:none;position:absolute;top:54px;right:0;width:280px;background:#fff;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.18);pointer-events:auto}.leaflet-control-layers-list.open{display:block}.leaflet-control-layers-list label{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:14px;cursor:pointer}.leaflet-control-layers-list label:hover{background:#f7f4ec}.leaflet-control-layers-list input{width:20px;height:20px;cursor:pointer}
-/* 右下工具列強制樣式 */
-#map .leaflet-bottom.leaflet-right{position:absolute;bottom:0;right:0;width:auto;pointer-events:none;z-index:5000}.leaflet-control-container{pointer-events:auto}
-
-/* 響應式資訊面板：手機底部大抽屜 + 電腦左側邊欄 */
-.spot-sheet {
+.search-wrap {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1100;
-  background: #FAF8F5;
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
-  height: 85vh; /* 手機版高度拉高，讓內容跟照片一次看清楚 */
-  transform: translateY(105%);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1300;
+  top: 14px;
+  left: 14px;
+  width: min(430px, calc(100% - 28px));
+  pointer-events: none;
+}
+.search-box {
+  height: 52px;
   display: flex;
-  flex-direction: column;
-}
-.spot-sheet.open {
-  transform: translateY(0);
-}
-
-/* 電腦版（螢幕大於 768px）：自動變成 Google 地圖左側邊欄 */
-@media (min-width: 768px) {
-  .spot-sheet {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: auto;
-    width: 400px; /* 跟 Google 地圖左側欄位一樣的黃金寬度 */
-    height: 100vh;
-    border-radius: 0 16px 16px 0;
-    box-shadow: 4px 0 24px rgba(45, 42, 36, 0.15);
-    transform: translateX(-105%); /* 改為從左側滑入 */
-  }
-  .spot-sheet.open {
-    transform: translateX(0);
-  }
-  /* 電腦版不需要頂部手機小拉桿，只留右上角關閉鈕 */
-  .sheet-handle {
-    display: none;
-  }
-  .sheet-handle-bar {
-    height: 44px;
-  }
-}
-
-.sheet-handle-bar {
-  position: relative;
-  padding: 12px 16px 6px;
-  display: flex;
-  justify-content: center;
   align-items: center;
-  flex-shrink: 0;
+  background: #fff;
+  border-radius: 26px;
+  box-shadow: 0 5px 18px rgba(30, 30, 30, .18);
+  padding: 4px;
+  pointer-events: auto;
 }
-.sheet-handle {
+.menu-button {
   width: 44px;
-  height: 5px;
-  background: #D5CFC4;
-  border-radius: 99px;
-}
-.sheet-close {
-  position: absolute;
-  right: 16px;
-  top: 10px;
-  width: 32px;
-  height: 32px;
+  height: 44px;
+  flex: none;
+  border: 0;
   border-radius: 50%;
-  border: none;
-  background: #EFECE4;
-  color: #5C5346;
-  font-size: 18px;
+  background: #fff;
+  font-size: 20px;
   cursor: pointer;
 }
-.spot-sheet-content {
-  padding: 4px 20px 36px;
-  overflow-y: auto;
+.search-box input {
   flex: 1;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  padding: 0 8px;
+  font-size: 15px;
+}
+.search-submit {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 19px;
+  cursor: pointer;
 }
 
-/* Musinsa Snap 街拍拼貼牆（加高版） */
+/* ===== 底部工具列與控制按鈕 ===== */
+.toolbar {
+  position: fixed;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  z-index: 950;
+}
+.record-button {
+  pointer-events: auto;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #292826;
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(41, 40, 38, .28);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.zoom-controls {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+.zoom-button {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(41, 40, 38, .2);
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.zoom-button:hover { background: #f7f4ec; }
+.locate-button {
+  color: #1a73e8;
+  font-size: 21px;
+  margin-bottom: 4px;
+}
+
+/* ===== 左下角自製圖層切換按鈕 ===== */
+.leaflet-bottom.leaflet-left {
+  bottom: 20px !important;
+  left: 16px !important;
+  z-index: 1000 !important;
+}
+.leaflet-bottom.leaflet-left .zoom-button { margin: 0 !important; }
+.leaflet-control-attribution, .leaflet-control-zoom { display: none !important; }
+
+/* ===== 選點提示：預設完全隱藏 ===== */
+.selection-banner { display: none !important; position: fixed; z-index: 1250; }
+.selection-banner.active {
+  display: block !important;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 520px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #292826;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .24);
+}
+
+/* ===== 側邊欄 ===== */
+.sidebar-overlay {
+  position: fixed;
+  z-index: 1350;
+  inset: 0;
+  background: rgba(25, 25, 25, .28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+.sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+.explore-sidebar {
+  position: fixed;
+  z-index: 1450;
+  left: 0;
+  top: 0;
+  width: min(350px, 88vw);
+  height: 100vh;
+  overflow-y: auto;
+  background: #f8f5ed;
+  box-shadow: 14px 0 40px rgba(35, 35, 35, .18);
+  transform: translateX(-105%);
+  transition: .28s;
+}
+.explore-sidebar.open { transform: translateX(0); }
+.sidebar-close {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+}
+.sidebar-section { padding: 18px; border-bottom: 1px solid var(--line); }
+.sidebar-section h3 { margin: 0 0 12px; font-size: 14px; }
+.account-status { display: flex; align-items: center; gap: 10px; }
+.account-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #292826;
+  color: #fff;
+  font-weight: 700;
+}
+.account-subtitle { color: #777; font-size: 12px; }
+.account-button, .reset-filter-button, .sidebar-hidden-button {
+  width: 100%;
+  height: 42px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #eee;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sidebar-section label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sidebar-section select {
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  padding: 0 10px;
+}
+.sidebar-hidden-section { border-bottom: 0; }
+
+/* 側邊欄成就預覽卡片與列表按鈕 */
+.points-preview-card {
+  background: #EFECE4;
+  padding: 12px 14px;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.preview-label { display: block; font-size: 11px; color: #7A7165; margin-bottom: 2px; }
+.preview-arrow { font-size: 12px; color: #5C5346; font-weight: bold; }
+.rail-list-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 10px 6px;
+  font-size: 14px;
+  color: #4A443B;
+  cursor: pointer;
+  border-bottom: 1px solid #EAE5DC;
+}
+.rail-list-item:hover { background: #F4F1EA; }
+
+/* ===== 成就與點數牆 ===== */
+.points-row { display: flex; justify-content: space-between; align-items: center; }
+.points-row strong { display: block; font-size: 22px; }
+.level-badge {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #eee2cf;
+  font-size: 12px;
+  font-weight: 800;
+}
+.badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.achievement-badge {
+  min-height: 112px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  filter: grayscale(.8);
+  opacity: .58;
+}
+.achievement-badge.unlocked { filter: none; opacity: 1; background: #fffaf0; }
+.achievement-badge span { display: block; font-size: 24px; }
+.achievement-badge strong { display: block; margin-top: 6px; font-size: 12px; }
+.achievement-badge small { display: block; margin-top: 4px; color: #777; font-size: 10px; }
+
+/* ===== 新增街角表單 ===== */
+.record-panel {
+  position: fixed;
+  z-index: 1380;
+  top: 0;
+  right: 0;
+  width: min(390px, 92vw);
+  height: 100vh;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(248, 246, 239, .98);
+  box-shadow: -14px 0 40px rgba(42, 39, 32, .18);
+  transform: translateX(105%);
+  transition: .28s;
+}
+.record-panel.open { transform: translateX(0); }
+.close-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+}
+.record-panel input, .record-panel textarea, .record-panel select {
+  width: 100%;
+  margin: 5px 0 10px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+.search-row { display: flex; gap: 8px; }
+.search-row input { flex: 1; }
+.search-row button, .submit-button {
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 14px;
+  background: #292826;
+  color: #fff;
+  cursor: pointer;
+}
+.submit-button { width: 100%; background: var(--accent); font-weight: 700; }
+.outfit-preview {
+  margin: 4px 0 12px;
+  padding: 10px;
+  border-left: 3px solid #d65c93;
+  background: #fff5fa;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* ===== 圖釘與感性大卡片 ===== */
+.theme-marker-wrap {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  box-shadow: 0 7px 16px rgba(25, 25, 25, .38);
+  transition: .18s;
+}
+.theme-marker-wrap.flower { background: #ce176f; }
+.theme-marker-wrap.street { background: #e84e32; }
+.theme-marker-wrap.night { background: #26316f; }
+.theme-marker-wrap.daily { background: #c98928; }
+.theme-marker-wrap.partner { background: #70472f; }
+.partner-badge {
+  position: absolute;
+  right: -15px;
+  top: -12px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: #fff;
+  color: #70472f;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.film-card.sheet-mode { width: 100%; }
+.film-card-body { padding: 4px 0 16px; }
+.film-card h2 { margin: 0 0 4px; font-size: 20px; }
+.place { color: #88745f; font-size: 12px; }
+.film-card dt { margin-top: 10px; color: var(--accent); font-size: 11px; font-weight: 700; }
+.film-card dd { margin: 3px 0; font-size: 14px; line-height: 1.5; }
+.outfit-card {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid #d65c93;
+  background: #fff5fa;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.partner-section { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.partner-section h3 { margin: 0 0 6px; font-size: 13px; }
+.partner-item { display: grid; grid-template-columns: 1fr auto; font-size: 12px; padding: 6px 0; }
+.partner-offer { grid-column: 1 / -1; color: #8a4a2d; margin-top: 2px; }
+.card-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.card-actions button, .light-button {
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.navigate-button { background: #292826; color: #fff; }
+.delete-button { background: #ede5dd; color: var(--ink); }
+.light-button { width: 100%; margin-top: 12px; background: #8c6a49; color: #fff; }
+
+/* ===== 街拍拼貼牆與上傳 ===== */
 .snap-gallery {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
@@ -109,9 +402,6 @@
   overflow: hidden;
   margin: 12px 0 16px;
 }
-.snap-gallery.single-photo {
-  grid-template-columns: 1fr;
-}
 .snap-main, .snap-sub {
   position: relative;
   width: 100%;
@@ -120,21 +410,9 @@
   overflow: hidden;
   background: linear-gradient(135deg, #E6DFD3 0%, #D5C8B8 100%);
 }
-.snap-side {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 8px;
-  height: 250px;
-}
-.snap-gallery img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-.snap-main:hover img, .snap-sub:hover img {
-  transform: scale(1.04);
-}
+.snap-side { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; height: 250px; }
+.snap-gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+.snap-main:hover img, .snap-sub:hover img { transform: scale(1.04); }
 .snap-tag {
   position: absolute;
   bottom: 8px;
@@ -146,153 +424,6 @@
   border-radius: 6px;
   backdrop-filter: blur(4px);
 }
-
-/* 修正 1：讓「紀錄街角」面板層級高於右上角圖層按鈕（解決叉叉被擋住） */
-.record-panel {
-  z-index: 1200 !important;
-}
-
-/* 修正 2：清除右上角圖層選單展開時後方多餘的白色塊 */
-.leaflet-control-layers-expanded {
-  width: auto !important;
-  height: auto !important;
-  min-width: 120px;
-  padding: 10px 14px !important;
-  background: rgba(250, 248, 245, 0.96) !important;
-  border: 1px solid #E2DCD0 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgba(45, 42, 36, 0.12) !important;
-}
-.leaflet-control-layers-expanded .leaflet-control-layers-list {
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-/* 左下角圖層按鈕定位與質感調整 */
-.leaflet-bottom.leaflet-left {
-  bottom: 18px !important;
-  left: 16px !important;
-  z-index: 950 !important;
-}
-.leaflet-bottom.leaflet-left .leaflet-control-layers {
-  margin: 0 !important;
-  border-radius: 12px !important;
-  border: 1px solid #E2DCD0 !important;
-  box-shadow: 0 4px 14px rgba(45, 42, 36, 0.14) !important;
-}
-
-/* 底部工具列：中間放「紀錄街角」，右下角垂直排列「定位 + 縮放」 */
-.toolbar {
-  position: fixed !important;
-  bottom: 18px !important;
-  left: 0 !important;
-  right: 0 !important;
-  pointer-events: none; /* 讓空白處不擋住地圖拖曳與左下角圖層 */
-  display: flex !important;
-  justify-content: center !important;
-  align-items: flex-end !important;
-  z-index: 950 !important;
-}
-.toolbar .record-button {
-  pointer-events: auto;
-}
-.toolbar .zoom-controls {
-  position: fixed !important;
-  right: 16px !important;
-  bottom: 18px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  pointer-events: auto;
-}
-.toolbar .zoom-controls .locate-button {
-  position: static !important;
-  margin-bottom: 4px !important;
-}
-
-/* 1. 解除右上角釘死，把圖層切換按鈕拉回左下角 */
-.leaflet-top.leaflet-right,
-.leaflet-bottom.leaflet-left {
-  top: auto !important;
-  right: auto !important;
-  bottom: 20px !important;
-  left: 16px !important;
-  position: fixed !important;
-  z-index: 1000 !important;
-}
-.leaflet-control-layers {
-  position: relative !important;
-  top: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  display: block !important;
-  width: 44px !important;
-  height: 44px !important;
-  background: #FAF8F5 !important;
-  border-radius: 12px !important;
-  border: 1px solid #E2DCD0 !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
-}
-.leaflet-control-layers-expanded {
-  width: auto !important;
-  height: auto !important;
-}
-
-/* 徹底修好左下角圖層選單（垂直排列＋消除上方空白） */
-.leaflet-control-layers-expanded {
-  width: auto !important;
-  min-width: 130px !important;
-  max-width: none !important;
-  height: auto !important;
-  padding: 10px 16px !important;
-}
-/* 展開時強制隱藏原本的圖層小圖示，消除上方多餘空白 */
-.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
-  display: none !important;
-}
-/* 強制兩個選項「上下垂直排列」，不要左右擠在一起 */
-.leaflet-control-layers-expanded .leaflet-control-layers-list,
-.leaflet-control-layers-expanded .leaflet-control-layers-base {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 8px !important;
-  width: auto !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-.leaflet-control-layers-expanded label {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  white-space: nowrap !important; /* 強制不換行、不切字 */
-  gap: 8px !important;
-  margin: 0 !important;
-  padding: 2px 0 !important;
-  width: auto !important;
-  height: auto !important;
-  background: transparent !important;
-}
-.leaflet-control-layers-expanded label span {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  white-space: nowrap !important;
-}
-
-/* 自製左下角一鍵切換圖層按鈕 */
-.leaflet-bottom.leaflet-left {
-  bottom: 20px !important;
-  left: 16px !important;
-  z-index: 1000 !important;
-}
-.leaflet-bottom.leaflet-left .zoom-button {
-  margin: 0 !important;
-}
-
-/* 上傳街拍按鈕與空格樣式 */
 .snap-empty {
   width: 100%;
   height: 100%;
@@ -316,26 +447,195 @@
   font-weight: bold;
   cursor: pointer;
 }
-.upload-snap-btn:hover {
-  background: #EAE4D8;
+.upload-snap-btn:hover { background: #EAE4D8; }
+
+/* ===== 響應式資訊抽屜 (手機底部滑出 / 電腦左側欄) ===== */
+.spot-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  background: #FAF8F5;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
+  height: 85vh;
+  transform: translateY(105%);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
 }
-.street-view-btn {
-  text-decoration: none;
-  display: inline-flex;
+.spot-sheet.open { transform: translateY(0); }
+.sheet-handle-bar {
+  position: relative;
+  padding: 12px 16px 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+.sheet-handle { width: 44px; height: 5px; background: #D5CFC4; border-radius: 99px; }
+.sheet-close {
+  position: absolute;
+  right: 16px;
+  top: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #EFECE4;
+  color: #5C5346;
+  font-size: 18px;
+  cursor: pointer;
+}
+.spot-sheet-content { padding: 4px 20px 36px; overflow-y: auto; flex: 1; }
+
+/* ===== 自訂清單與最近瀏覽樣式 ===== */
+.save-cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.cat-pill {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid #D5CFC4;
+  background: #FAF8F5;
+  font-size: 12px;
+  color: #5C5346;
+  cursor: pointer;
+}
+.cat-pill.active { background: #5C5346; color: #FAF8F5; border-color: #5C5346; }
+.new-list-btn {
+  width: 100%;
+  padding: 11px;
+  margin: 12px 0 16px;
+  border-radius: 99px;
+  border: 1.5px solid #B8AFA2;
+  background: #EFECE4;
+  color: #4A443B;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+}
+.new-list-btn:hover { background: #E4DEC9; }
+.saved-list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 10px;
+  border-bottom: 1px solid #EAE5DC;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.saved-list-row:hover { background: #F4F1EA; }
+.saved-list-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #EFECE4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.drawer-spot-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: #F4F1EA;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.drawer-spot-item:hover { background: #EAE4D8; }
+.drawer-spot-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #DDD6C8;
+  flex-shrink: 0;
 }
 
-/* 確保頂部搜尋框永遠不被側邊欄或大卡片蓋住 */
-.search-wrap {
-  z-index: 1300 !important;
-}
-
-/* 電腦版左側極簡導航列（類似 Google 地圖最左側邊條） */
-.left-rail {
+/* ===== Modal、回收桶、成就通知 ===== */
+.modal {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
   display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 18, 17, .75);
 }
+.modal.open { display: flex; }
+.modal-card {
+  position: relative;
+  width: min(460px, calc(100% - 32px));
+  border-radius: 16px;
+  padding: 22px;
+  background: #fff;
+}
+.hidden-item {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #eee;
+}
+.hidden-thumb { width: 58px; height: 58px; border-radius: 8px; background: #ddd; object-fit: cover; }
+.hidden-item button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #292826;
+  color: #fff;
+  cursor: pointer;
+}
+.achievement-toast {
+  position: fixed;
+  z-index: 2200;
+  top: 18px;
+  left: 50%;
+  transform: translate(-50%, -140px);
+  display: flex;
+  gap: 10px;
+  width: min(390px, calc(100% - 24px));
+  padding: 12px;
+  border-radius: 14px;
+  background: #292826;
+  color: #fff;
+  transition: .35s;
+}
+.achievement-toast.show { transform: translate(-50%, 0); }
+.toast-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1c66d;
+}
+.nickname-input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 12px;
+}
+.modal-actions { display: flex; gap: 8px; }
+.modal-actions button { flex: 1; height: 42px; border: 0; border-radius: 999px; cursor: pointer; }
+
+/* ===== 電腦版左側極簡快捷列 (768px 以上) ===== */
+.left-rail { display: none; }
+.rail-divider { width: 32px; height: 1px; background: #E2DCD0; margin: 2px 0; }
+
 @media (min-width: 768px) {
+  #menuButton { display: none !important; }
   .left-rail {
     position: fixed;
     top: 0;
@@ -344,7 +644,7 @@
     width: 68px;
     background: #FAF8F5;
     border-right: 1px solid #E2DCD0;
-    z-index: 1250;
+    z-index: 1400;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -366,230 +666,33 @@
     border-radius: 12px;
     width: 56px;
   }
-  .rail-btn span {
-    font-size: 11px;
-    font-weight: 500;
-  }
-  .rail-btn:hover {
-    background: #EFECE4;
-  }
-  /* 電腦版共用大抽屜：從快捷列右側（left: 68px）滑出，頂部留出搜尋框空間 */
+  .rail-btn span { font-size: 11px; font-weight: 500; }
+  .rail-btn:hover { background: #EFECE4; }
+
   .spot-sheet {
-    left: 68px !important;
-    width: 390px !important;
-    padding-top: 68px !important; /* 讓搜尋框清楚浮在上方 */
-    border-radius: 0 !important;
-    transform: translateX(-120%) !important;
+    top: 0;
+    bottom: 0;
+    left: 68px;
+    right: auto;
+    width: 390px;
+    height: 100vh;
+    padding-top: 68px;
+    border-radius: 0 16px 16px 0;
+    box-shadow: 4px 0 24px rgba(45, 42, 36, 0.15);
+    transform: translateX(-120%);
   }
-  .spot-sheet.open {
-    transform: translateX(0) !important;
-  }
-  .search-wrap {
-    left: 84px !important;
-    width: 360px !important;
-  }
+  .spot-sheet.open { transform: translateX(0); }
+  .sheet-handle { display: none; }
+  .sheet-handle-bar { height: 44px; }
+
+  .search-wrap { left: 84px; width: 360px; }
+  /* 電腦版圖層切換按鈕往右避開左側快捷列 */
+  .leaflet-bottom.leaflet-left { left: 84px !important; }
 }
 
-/* 側邊欄「成就小預覽卡片」與列表按鈕 */
-.points-preview-card {
-  background: #EFECE4;
-  padding: 12px 14px;
-  border-radius: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-}
-.preview-label {
-  display: block;
-  font-size: 11px;
-  color: #7A7165;
-  margin-bottom: 2px;
-}
-.preview-arrow {
-  font-size: 12px;
-  color: #5C5346;
-  font-weight: bold;
-}
-.rail-list-item {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: none;
-  padding: 10px 6px;
-  font-size: 14px;
-  color: #4A443B;
-  cursor: pointer;
-  border-bottom: 1px solid #EAE5DC;
-}
-.rail-list-item:hover {
-  background: #F4F1EA;
-}
-
-/* 共用抽屜內的清單卡片（已儲存 / 最近瀏覽） */
-.drawer-spot-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  background: #F4F1EA;
-  border-radius: 12px;
-  margin-bottom: 10px;
-  cursor: pointer;
-}
-.drawer-spot-item:hover {
-  background: #EAE4D8;
-}
-.drawer-spot-thumb {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: #DDD6C8;
-  flex-shrink: 0;
-}
-.save-cat-pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 10px 0;
-}
-.cat-pill {
-  padding: 5px 12px;
-  border-radius: 99px;
-  border: 1px solid #D5CFC4;
-  background: #FAF8F5;
-  font-size: 12px;
-  color: #5C5346;
-  cursor: pointer;
-}
-.cat-pill.active {
-  background: #5C5346;
-  color: #FAF8F5;
-  border-color: #5C5346;
-}
-
-/* ＋ 新增清單按鈕（模仿 Google 地圖大膠囊按鈕） */
-.new-list-btn {
-  width: 100%;
-  padding: 11px;
-  margin: 12px 0 16px;
-  border-radius: 99px;
-  border: 1.5px solid #B8AFA2;
-  background: #EFECE4;
-  color: #4A443B;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.new-list-btn:hover {
-  background: #E4DEC9;
-}
-
-/* 清單總覽列（顯示名稱與地點數量） */
-.saved-list-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 10px;
-  border-bottom: 1px solid #EAE5DC;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.saved-list-row:hover {
-  background: #F4F1EA;
-}
-.saved-list-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #EFECE4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-.rail-divider {
-  width: 32px;
-  height: 1px;
-  background: #E2DCD0;
-  margin: 2px 0;
-}
-
-/* 電腦版隱藏搜尋框內重複的三條槓（統一使用最左側快捷列的三條槓） */
-@media (min-width: 768px) {
-  #menuButton {
-    display: none !important;
-  }
-}
-
-/* ＋ 新增清單按鈕（模仿 Google 地圖大膠囊按鈕） */
-.new-list-btn {
-  width: 100%;
-  padding: 11px;
-  margin: 12px 0 16px;
-  border-radius: 99px;
-  border: 1.5px solid #B8AFA2;
-  background: #EFECE4;
-  color: #4A443B;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.new-list-btn:hover {
-  background: #E4DEC9;
-}
-
-/* 清單總覽列（顯示名稱與地點數量） */
-.saved-list-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 10px;
-  border-bottom: 1px solid #EAE5DC;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.saved-list-row:hover {
-  background: #F4F1EA;
-}
-.saved-list-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: #EFECE4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-.rail-divider {
-  width: 32px;
-  height: 1px;
-  background: #E2DCD0;
-  margin: 2px 0;
-}
-
-@media (min-width: 768px) {
-  #menuButton { display: none !important; }
-}
-/* 讓最左側快捷列高於搜尋框外層，恢復點擊 */
-.left-rail {
-  z-index: 1400 !important;
-}
-.search-wrap {
-  pointer-events: none !important;
-}
-.search-box {
-  pointer-events: auto !important;
+/* ===== 手機版微調 ===== */
+@media (max-width: 620px) {
+  .search-wrap { left: 8px; top: 8px; width: calc(100% - 16px); }
+  .zoom-controls { right: 12px; bottom: 18px; }
+  .achievement-toast { top: 10px; }
 }
