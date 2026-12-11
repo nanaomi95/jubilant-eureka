@@ -289,9 +289,6 @@ function openSpotSheet(s) {
   document.getElementById('sheetBackdrop')?.classList.add('open');
 }
 
-// 開啟卡片時同步打開背景遮罩（在 openSpotSheet 裡 sheet.classList.add('open'); 下一行補這句）
-document.getElementById('sheetBackdrop')?.classList.add('open');
-
 // 展開整本相簿功能
 function openFullGallery(s) {
   const photos = getSnapPhotos(s);
@@ -913,3 +910,17 @@ function initAuth() {
 renderLeftRailLists();
 init();
 initAuth();
+
+// 手機手指往下滑動收起底部卡片
+(function enableSheetSwipe() {
+  const sheet = document.getElementById('spotSheet');
+  if (!sheet) return;
+  let startY = 0;
+  sheet.addEventListener('touchstart', e => {
+    if (sheet.scrollTop <= 0) startY = e.touches[0].clientY;
+  }, { passive: true });
+  sheet.addEventListener('touchend', e => {
+    if (startY && e.changedTouches[0].clientY - startY > 70) closeSpotSheet();
+    startY = 0;
+  }, { passive: true });
+})();
