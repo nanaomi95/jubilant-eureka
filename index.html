@@ -98,3 +98,131 @@
   <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const LISTS_KEY = 'sensibility-lists-v2';
+  const RECENT_KEY = 'sensibility-recent-v1';
+  let userLists = [
+    { id: 'list-flower', name: '九重葛清單', icon: '🌸', spotIds: [] },
+    { id: 'list-cafe', name: '順遊咖啡', icon: '☕', spotIds: [] },
+    { id: 'list-snap', name: '同款打卡構圖', icon: '📸', spotIds: [] }
+  ];
+  try {
+    const raw = JSON.parse(localStorage.getItem(LISTS_KEY));
+    if (Array.isArray(raw) && raw.length) userLists = raw;
+  } catch {}
+
+  function saveLists() {
+    localStorage.setItem(LISTS_KEY, JSON.stringify(userLists));
+    drawRail();
+  }
+
+  function drawRail() {
+    const box = document.getElementById('railCustomLists');
+    if (!box) return;
+    box.innerHTML = `<div class="rail-divider"></div>` + userLists.map(l => `
+      <button class="rail-btn" type="button" data-open-list="${l.id}" title="${l.name}">
+        ${l.icon}
+        <span style="max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l.name}</span>
+      </button>
+    `).join('');
+    box.querySelectorAll('[data-open-list]').forEach(btn => {
+      btn.onclick = () => openListDetail(btn.dataset.openList);
+    });
+  }
+
+  function createNewList() {
+    const name = prompt('請輸入新清單名稱（例如：台中九重葛巡禮）：');
+    if (!name || !name.trim()) return;
+    const icon = prompt('請輸入代表 Emoji 圖示（直接按確定預設 📍）：', '📍') || '📍';
+    userLists.unshift({ id: 'list-' + Date.now(), name: name.trim(), icon: icon.trim().slice(0, 2) || '📍', spotIds: [] });
+    saveLists();
+    openSaved();
+  }
+
+  function openSaved() {
+    document.getElementById('exploreSidebar')?.classList.remove('open');
+    document.getElementById('sidebarOverlay')?.classList.remove('open');
+    const sheet = document.getElementById('spotSheet');
+    const content = document.getElementById('spotSheetContent');
+    if (!sheet || !content) return;
+    content.innerHTML = `
+      <h2>🔖 已儲存的清單</h2>
+      <button class="new-list-btn" id="btnNewList" type="button">＋ 新增清單</button>
+      <div>${userLists.map(l => `
+        <div class="saved-list-row" data-view-list="${l.id}">
+          <div class="saved-list-icon">${l.icon}</div>
+          <div><strong>${l.name}</strong><div class="place">私人 · ${l.spotIds.length} 個地點</div></div>
+        </div>`).join('')}</div>`;
+    sheet.classList.add('open');
+    content.querySelector('#btnNewList').onclick = createNewList;
+    content.querySelectorAll('[data-view-list]').forEach(r => r.onclick = () => openListDetail(r.dataset.viewList));
+  }
+
+  function openListDetail(listId) {
+    const list = userLists.find(x => x.id === listId);
+    if (!list) return openSaved();
+    document.getElementById('exploreSidebar')?.classList.remove('open');
+    document.getElementById('sidebarOverlay')?.classList.remove('open');
+    const sheet = document.getElementById('spotSheet');
+    const content = document.getElementById('spotSheetContent');
+    const all = typeof visible === 'function' ? visible() : [];
+    const items = list.spotIds.map(id => all.find(s => s.id === id)).filter(Boolean);
+    content.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <button type="button" id="btnBackSaved" style="border:none;background:#EFECE4;border-radius:8px;padding:4px 10px;cursor:pointer;">‹ 返回</button>
+        <h2 style="margin:0;">${list.icon} ${list.name}</h2>
+      </div>
+      <div class="place" style="margin-bottom:14px;">私人 · ${items.length} 個地點</div>
+      <div>${items.length ? items.map(s => `
+        <div class="drawer-spot-item" data-jump="${s.id}">
+          <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
+        </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個清單還是空的，點開地圖景點即可加入！</p>'}</div>`;
+    sheet.classList.add('open');
+    content.querySelector('#btnBackSaved').onclick = openSaved;
+    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
+      const target = all.find(x => x.id === el.dataset.jump);
+      if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
+        map.flyTo([target.lat, target.lng], 15);
+        openSpotSheet(target);
+      }
+    });
+  }
+
+  function openRecent() {
+    document.getElementById('exploreSidebar')?.classList.remove('open');
+    document.getElementById('sidebarOverlay')?.classList.remove('open');
+    const sheet = document.getElementById('spotSheet');
+    const content = document.getElementById('spotSheetContent');
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
+    const all = typeof visible === 'function' ? visible() : [];
+    const items = ids.map(id => all.find(s => s.id === id)).filter(Boolean);
+    content.innerHTML = `<h2>🕒 最近瀏覽的街角</h2><div style="margin-top:12px;">${items.length ? items.map(s => `
+      <div class="drawer-spot-item" data-jump="${s.id}">
+        <div><strong>${s.name}</strong><div class="place">${s.country || ''} · ${s.city || ''}</div></div>
+      </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}</div>`;
+    sheet.classList.add('open');
+    content.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => {
+      const target = all.find(x => x.id === el.dataset.jump);
+      if (target && typeof map !== 'undefined' && typeof openSpotSheet === 'function') {
+        map.flyTo([target.lat, target.lng], 15);
+        openSpotSheet(target);
+      }
+    });
+  }
+
+  // 直接綁定左邊所有按鈕
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  bind('railMenuBtn', () => {
+    document.getElementById('exploreSidebar')?.classList.add('open');
+    document.getElementById('sidebarOverlay')?.classList.add('open');
+  });
+  bind('railSavedBtn', openSaved);
+  bind('railRecentBtn', openRecent);
+  bind('sidebarSavedBtn', openSaved);
+  bind('sidebarRecentBtn', openRecent);
+  drawRail();
+});
+</script>
