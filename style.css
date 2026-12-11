@@ -20,7 +20,8 @@
 #map .leaflet-control-container{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:4000}.leaflet-control-attribution,.leaflet-control-zoom{display:none!important}.leaflet-control-layers{position:absolute;top:14px;right:14px;pointer-events:auto;z-index:4010}.leaflet-control-layers-toggle{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#1a73e8;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}.leaflet-control-layers-toggle:hover{background:#f7f4ec}.leaflet-control-layers-list{display:none;position:absolute;top:54px;right:0;width:280px;background:#fff;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.18);pointer-events:auto}.leaflet-control-layers-list.open{display:block}.leaflet-control-layers-list label{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:14px;cursor:pointer}.leaflet-control-layers-list label:hover{background:#f7f4ec}.leaflet-control-layers-list input{width:20px;height:20px;cursor:pointer}
 /* 右下工具列強制樣式 */
 #map .leaflet-bottom.leaflet-right{position:absolute;bottom:0;right:0;width:auto;pointer-events:none;z-index:5000}.leaflet-control-container{pointer-events:auto}
-/* 底部滑出大卡片 (Bottom Sheet) */
+
+/* 響應式資訊面板：手機底部大抽屜 + 電腦左側邊欄 */
 .spot-sheet {
   position: fixed;
   left: 0;
@@ -30,7 +31,7 @@
   background: #FAF8F5;
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
-  max-height: 82vh;
+  height: 85vh; /* 手機版高度拉高，讓內容跟照片一次看清楚 */
   transform: translateY(105%);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
@@ -39,27 +40,42 @@
 .spot-sheet.open {
   transform: translateY(0);
 }
-/* 電腦版置中顯示，避免太寬 */
+
+/* 電腦版（螢幕大於 768px）：自動變成 Google 地圖左側邊欄 */
 @media (min-width: 768px) {
   .spot-sheet {
-    max-width: 480px;
-    left: 50%;
-    transform: translate(-50%, 105%);
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 400px; /* 跟 Google 地圖左側欄位一樣的黃金寬度 */
+    height: 100vh;
+    border-radius: 0 16px 16px 0;
+    box-shadow: 4px 0 24px rgba(45, 42, 36, 0.15);
+    transform: translateX(-105%); /* 改為從左側滑入 */
   }
   .spot-sheet.open {
-    transform: translate(-50%, 0);
+    transform: translateX(0);
+  }
+  /* 電腦版不需要頂部手機小拉桿，只留右上角關閉鈕 */
+  .sheet-handle {
+    display: none;
+  }
+  .sheet-handle-bar {
+    height: 44px;
   }
 }
+
 .sheet-handle-bar {
   position: relative;
   padding: 12px 16px 6px;
   display: flex;
   justify-content: center;
   align-items: center;
-  cursor: pointer;
+  flex-shrink: 0;
 }
 .sheet-handle {
-  width: 40px;
+  width: 44px;
   height: 5px;
   background: #D5CFC4;
   border-radius: 99px;
@@ -68,8 +84,8 @@
   position: absolute;
   right: 16px;
   top: 10px;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: none;
   background: #EFECE4;
@@ -78,17 +94,17 @@
   cursor: pointer;
 }
 .spot-sheet-content {
-  padding: 4px 20px 28px;
+  padding: 4px 20px 36px;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  flex: 1;
 }
 
-/* Musinsa Snap 街拍拼貼牆 */
+/* Musinsa Snap 街拍拼貼牆（加高版） */
 .snap-gallery {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
   gap: 8px;
-  height: 220px;
+  height: 250px;
   border-radius: 14px;
   overflow: hidden;
   margin: 12px 0 16px;
@@ -102,13 +118,13 @@
   height: 100%;
   cursor: pointer;
   overflow: hidden;
-  background: #EAE5DC;
+  background: linear-gradient(135deg, #E6DFD3 0%, #D5C8B8 100%);
 }
 .snap-side {
   display: grid;
   grid-template-rows: 1fr 1fr;
   gap: 8px;
-  height: 220px;
+  height: 250px;
 }
 .snap-gallery img {
   width: 100%;
