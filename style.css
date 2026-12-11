@@ -238,3 +238,27 @@
   width: auto !important;
   height: auto !important;
 }
+
+/* 徹底消滅圖層選單後方多餘的超大白塊 */
+.leaflet-control-layers-expanded {
+  width: 150px !important;
+  min-width: 0 !important;
+  max-width: 160px !important;
+  height: auto !important;
+  padding: 10px 14px !important;
+  overflow: hidden !important;
+}
+.leaflet-control-layers-expanded .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-base,
+.leaflet-control-layers-expanded label {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 4px 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
