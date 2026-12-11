@@ -1,38 +1,87 @@
-const map=L.map('map',{zoomControl:false,minZoom:2}).setView([23.9738,120.9820],7);
-const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap',maxZoom:19});
-const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19});street.addTo(map);
-let isSat=false;const layerBtn=L.control({position:'bottomleft'});layerBtn.onAdd=()=>{const b=L.DomUtil.create('button','zoom-button');b.innerHTML='🗺️';b.title='切換街道/衛星';b.onclick=e=>{L.DomEvent.stopPropagation(e);isSat=!isSat;isSat?(map.removeLayer(street),satellite.addTo(map)):(map.removeLayer(satellite),street.addTo(map))};return b};layerBtn.addTo(map);
+const map = L.map('map', { zoomControl: false, minZoom: 2 }).setView([23.9738, 120.9820], 7);
+const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 });
+const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 19 });
+street.addTo(map);
 
+let isSat = false;
+const layerBtn = L.control({ position: 'bottomleft' });
+layerBtn.onAdd = () => {
+  const b = L.DomUtil.create('button', 'zoom-button');
+  b.innerHTML = '🗺️';
+  b.title = '切換街道/衛星';
+  b.onclick = e => {
+    L.DomEvent.stopPropagation(e);
+    isSat = !isSat;
+    isSat ? (map.removeLayer(street), satellite.addTo(map)) : (map.removeLayer(satellite), street.addTo(map));
+  };
+  return b;
+};
+layerBtn.addTo(map);
 
-const CUSTOM='sensibility-map-custom-spots-v1',HIDDEN='hiddenSpots',DELETED='deletedIds',PROGRESS='sensibility-progress-v1';
-let defaults=[],customs=[],hidden=[],markers=[],theme='all',season='all',recordMode=false,draft=null,draftMarker=null,currentSpot=null,gpsMarker=null,gpsCircle=null;
-try{customs=JSON.parse(localStorage.getItem(CUSTOM)||'[]')}catch{customs=[]}try{hidden=JSON.parse(localStorage.getItem(HIDDEN)||'[]')}catch{hidden=[]}let progress={points:0,badges:{}};try{progress={points:0,badges:{},...JSON.parse(localStorage.getItem(PROGRESS)||'{}')}}catch{}
-const deleted=()=>{try{return JSON.parse(localStorage.getItem(DELETED)||'[]')}catch{return[]}};
-const visible=()=>[...defaults,...customs].filter(s=>!hidden.some(h=>h.id===s.id)&&!deleted().includes(s.id));
-const filtered=()=>visible().filter(s=>(theme==='all'||s.theme===theme)&&(season==='all'||(s.season||'').includes(season)));
+const CUSTOM = 'sensibility-map-custom-spots-v1', HIDDEN = 'hiddenSpots', DELETED = 'deletedIds', PROGRESS = 'sensibility-progress-v1';
+let defaults = [], customs = [], hidden = [], markers = [], theme = 'all', season = 'all', recordMode = false, draft = null, draftMarker = null, currentSpot = null, gpsMarker = null, gpsCircle = null;
 
-function markerIcon(s){const c={flower:['🌸','flower'],street:['🍜','street'],night:['🌙','night'],daily:['☀️','daily'],partner:['☕','partner']}[s.theme]||['☀️','daily'];const badge=s.theme==='partner'||s.partner?'<span class="partner-badge">合作</span>':'';return L.divIcon({className:'',iconSize:[42,42],iconAnchor:[21,42],popupAnchor:[0,-42],html:`<div class="theme-marker-wrap ${c[1]}"><span>${c[0]}</span>${badge}</div>`})}
-function outfit(color){const m={bougainvillea:['洋紅九重葛穿搭建議','米白、淺丹寧或燕麥色柔化花牆。'],cassia:['金黃阿勃勒穿搭建議','白色、天空藍或薄荷綠清新亮麗。'],chinaberry:['淡紫苦楝穿搭建議','灰藍、奶茶或深炭色柔和搭配。'],snow:['雪白流蘇穿搭建議','米白、霧藕粉或淺灰綠襯托花瓣。']};return m[color]||['花朵穿搭建議','米白、淺丹寧或燕麥色適合花牆。']}
-function km(a,b){const rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),p=rad(a.lat),q=rad(b.lat),h=Math.sin(dLat/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dLng/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
-function partnerSection(s){const near=visible().filter(p=>p.theme==='partner'&&p.id!==s.id).map(p=>({...p,distance:km(s,p)})).filter(p=>p.distance<=1).sort((a,b)=>a.distance-b.distance);if(!near.length)return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div>附近暫無特約店家</div></div>';return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${near.map(p=>`<div class="partner-item"><strong>${p.name}</strong><span>約 ${p.distance<.1?(p.distance*1000).toFixed(0)+' 公尺':p.distance.toFixed(2)+' 公里'}</span><span class="partner-offer">合作優惠：${p.offer||'出示地圖享優惠'}</span></div>`).join('')}</div>`}
+try { customs = JSON.parse(localStorage.getItem(CUSTOM) || '[]'); } catch { customs = []; }
+try { hidden = JSON.parse(localStorage.getItem(HIDDEN) || '[]'); } catch { hidden = []; }
+let progress = { points: 0, badges: {} };
+try { progress = { points: 0, badges: {}, ...JSON.parse(localStorage.getItem(PROGRESS) || '{}') }; } catch {}
 
-// 讀取該地點本機上傳的街拍照片
+const deleted = () => { try { return JSON.parse(localStorage.getItem(DELETED) || '[]'); } catch { return []; } };
+const visible = () => [...defaults, ...customs].filter(s => !hidden.some(h => h.id === s.id) && !deleted().includes(s.id));
+const filtered = () => visible().filter(s => (theme === 'all' || s.theme === theme) && (season === 'all' || (s.season || '').includes(season)));
+
+// 內建保底地標（確保即使 spots.json 載入失敗，地圖上依然有初始地標）
+const FALLBACK_SPOTS = [
+  { id: 'def-1', name: '審計新村紅磚花牆', country: '台灣', city: '台中市', theme: 'flower', flowerColor: 'bougainvillea', season: '春季、秋季', goldenTime: '15:30 - 17:00', note: '午後四點的斜射陽光穿過老宿舍紅磚牆，洋紅九重葛與斑駁光影最有台灣感性。', lat: 24.1449, lng: 120.6626 },
+  { id: 'def-2', name: '模範市場巷弄牛肉麵攤', country: '台灣', city: '台中市', theme: 'street', season: '四季皆宜', goldenTime: '17:30 - 19:00', note: '黃昏微藍天色搭配路邊攤暖黃燈泡與塑膠紅椅，充滿日常電影感。', lat: 24.1482, lng: 120.6645 },
+  { id: 'def-3', name: '大稻埕迪化街老宅咖啡', country: '台灣', city: '台北市', theme: 'partner', partner: true, offer: '出示感性地圖享手沖咖啡折 20 元', season: '春季、冬季', goldenTime: '14:00 - 16:30', note: '磨石子地板與木框老窗，適合拍完街景後進來歇腳補給。', lat: 25.0558, lng: 121.5097 },
+  { id: 'def-4', name: '神農街燈籠夜色巷口', country: '台灣', city: '台南市', theme: 'night', season: '秋季、冬季', goldenTime: '18:30 - 21:00', note: '老街紅燈籠亮起時的暖色光暈與木造老屋線條。', lat: 22.9975, lng: 120.1965 }
+];
+
+function markerIcon(s) {
+  const c = { flower: ['🌸', 'flower'], street: ['🍜', 'street'], night: ['🌙', 'night'], daily: ['☀️', 'daily'], partner: ['☕', 'partner'] }[s.theme] || ['☀️', 'daily'];
+  const badge = s.theme === 'partner' || s.partner ? '<span class="partner-badge">合作</span>' : '';
+  return L.divIcon({
+    className: '',
+    iconSize: [42, 42],
+    iconAnchor: [21, 42],
+    popupAnchor: [0, -42],
+    html: `<div class="theme-marker-wrap ${c[1]}"><span>${c[0]}</span>${badge}</div>`
+  });
+}
+
+function outfit(color) {
+  const m = {
+    bougainvillea: ['洋紅九重葛穿搭建議', '米白、淺丹寧或燕麥色柔化花牆。'],
+    cassia: ['金黃阿勃勒穿搭建議', '白色、天空藍或薄荷綠清新亮麗。'],
+    chinaberry: ['淡紫苦楝穿搭建議', '灰藍、奶茶或深炭色柔和搭配。'],
+    snow: ['雪白流蘇穿搭建議', '米白、霧藕粉或淺灰綠襯托花瓣。']
+  };
+  return m[color] || ['花朵穿搭建議', '米白、淺丹寧或燕麥色適合花牆。'];
+}
+
+function km(a, b) {
+  const rad = x => x * Math.PI / 180, dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng), p = rad(a.lat), q = rad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(p) * Math.cos(q) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function partnerSection(s) {
+  const near = visible().filter(p => p.theme === 'partner' && p.id !== s.id).map(p => ({ ...p, distance: km(s, p) })).filter(p => p.distance <= 1).sort((a, b) => a.distance - b.distance);
+  if (!near.length) return '<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3><div>附近暫無特約店家</div></div>';
+  return `<div class="partner-section"><h3>周邊順遊・感性補給站（特約合作）</h3>${near.map(p => `<div class="partner-item"><strong>${p.name}</strong><span>約 ${p.distance < .1 ? (p.distance * 1000).toFixed(0) + ' 公尺' : p.distance.toFixed(2) + ' 公里'}</span><span class="partner-offer">合作優惠：${p.offer || '出示地圖享優惠'}</span></div>`).join('')}</div>`;
+}
+
 function getSnapPhotos(s) {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem('snap-photos-' + s.id) || '[]'); } catch {}
   const base = s.photos && s.photos.length ? s.photos : (s.photo ? [s.photo] : []);
-  // 優先顯示剛上傳的照片，不足3張再用原本的補齊
-  const merged = [...saved, ...base.filter(u => u && !u.includes('unsplash.com'))];
-  return merged;
+  return [...saved, ...base.filter(u => u && !u.includes('unsplash.com'))];
 }
 
 function card(s) {
   const photos = getSnapPhotos(s);
-  const p0 = photos[0] || '';
-  const p1 = photos[1] || '';
-  const p2 = photos[2] || '';
-
-  // 永遠顯示三格拼貼牆，沒照片時顯示漂亮的「點擊上傳」空格
+  const p0 = photos[0] || '', p1 = photos[1] || '', p2 = photos[2] || '';
   const photoHtml = `
     <div class="snap-gallery">
       <div class="snap-main" ${p0 ? 'data-light="true"' : 'data-upload="true"'}>
@@ -78,7 +127,6 @@ function card(s) {
   </div></article>`;
 }
 
-// 壓縮並儲存上傳的照片
 function handleSnapUpload(file, spot) {
   if (!file || !spot) return;
   const reader = new FileReader();
@@ -94,127 +142,17 @@ function handleSnapUpload(file, spot) {
       const compressed = canvas.toDataURL('image/jpeg', 0.78);
       let saved = [];
       try { saved = JSON.parse(localStorage.getItem('snap-photos-' + spot.id) || '[]'); } catch {}
-      saved.unshift(compressed); // 新照片放最前面
+      saved.unshift(compressed);
       localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 6)));
-      spot.photo = compressed; // 同步更新光影模擬用的主圖
-      openSpotSheet(spot); // 立刻重新整理大卡片顯示新照片
+      spot.photo = compressed;
+      openSpotSheet(spot);
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-function openSpotSheet(s) {
-  currentSpot = s;
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
-  content.innerHTML = card(s);
-  sheet.classList.add('open');
-
-  content.querySelector('[data-navigate]')?.addEventListener('click', () => openNavigation(s));
-  
-  content.querySelector('[data-streetview]')?.addEventListener('click', () => {
-    const host = ['www', 'google', 'com'].join('.');
-    const path = 'maps/@?api=1&map_action=pano&viewpoint=' + s.lat + ',' + s.lng;
-    window.open('https://' + host + '/' + path, '_blank', 'noopener');
-  });
-
-  content.querySelector('[data-delete]')?.addEventListener('click', () => { closeSpotSheet(); hideSpot(s); });
-  content.querySelectorAll('[data-light]').forEach(el => {
-    el.addEventListener('click', () => {
-      const photos = getSnapPhotos(s);
-      if (photos[0]) s.photo = photos[0];
-      openLight(s);
-    });
-  });
-  content.querySelectorAll('[data-upload]').forEach(el => {
-    el.addEventListener('click', () => {
-      const input = document.getElementById('snapUploadInput');
-      input.value = '';
-      input.onchange = e => handleSnapUpload(e.target.files[0], s);
-      input.click();
-    });
-  });
-}
-
-function closeSpotSheet() { document.getElementById('spotSheet')?.classList.remove('open'); }
-document.getElementById('closeSheet')?.addEventListener('click', closeSpotSheet);
-map.on('click', closeSpotSheet);
-map.on('click', () => document.getElementById('recordPanel')?.classList.remove('open'));
-
-function renderMarkers() {
-  markers.forEach(m => m.remove());
-  markers = [];
-  filtered().forEach(s => {
-    const m = L.marker([s.lat, s.lng], { icon: markerIcon(s) }).addTo(map);
-    m.sensibilitySpot = s;
-    m.on('click', (e) => {
-      L.DomEvent.stopPropagation(e);
-      openSpotSheet(s);
-      const targetPoint = map.project([s.lat, s.lng], 15).add([0, 140]);
-      map.setView(map.unproject(targetPoint, 15), 15, { animate: true, duration: 0.8 });
-    });
-    markers.push(m);
-  });
-}
-
-async function init() {
-  try {
-    const r = await fetch(`spots.json?v=${Date.now()}`);
-    defaults = (await r.json()).map(s => ({ ...s, goldenTime: s.time || s.goldenTime || '', shadowType: 'open' }));
-  } catch (err) { console.error('載入 spots.json 失敗', err); }
-  renderMarkers();
-  if (typeof updateHiddenButton === 'function') updateHiddenButton();
-  if (typeof updateProgressUI === 'function') updateProgressUI();
-}
-
-function showSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.add('active')}
-function hideSelectionHint(){const b=document.getElementById('selectionBanner');if(b)b.classList.remove('active')}
-
-// 搜尋與側邊欄
-document.getElementById('placeSearchForm').addEventListener('submit',async e=>{e.preventDefault();const q=document.getElementById('placeSearchInput').value.trim();if(!q)return;const m=visible().find(s=>s.name.includes(q)||`${s.name} ${s.city||''}`.includes(q));if(m){currentSpot=m;map.flyTo([m.lat,m.lng],15,{duration:.9});setTimeout(()=>markers.find(x=>Math.abs(x.getLatLng().lat-m.lat)<.00001)?.openPopup(),700);return}try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0])map.flyTo([+a[0].lat,+a[0].lon],15,{duration:1})}catch{}});
-function openSidebar(){document.getElementById('exploreSidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('open')}function closeSidebar(){document.getElementById('exploreSidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open')}
-document.getElementById('menuButton').onclick=openSidebar;document.getElementById('sidebarClose').onclick=closeSidebar;document.getElementById('sidebarOverlay').onclick=closeSidebar;
-document.getElementById('themeFilter').onchange=e=>{theme=e.target.value;renderMarkers()};document.getElementById('seasonFilter').onchange=e=>{season=e.target.value;renderMarkers()};document.getElementById('resetFilters').onclick=()=>{theme='all';season='all';document.getElementById('themeFilter').value='all';document.getElementById('seasonFilter').value='all';renderMarkers()};
-
-// 卡片與導航
-map.on('popupopen',e=>{if(e.popup._source?.sensibilitySpot)currentSpot=e.popup._source.sensibilitySpot;const el=e.popup.getElement();el?.querySelector('[data-navigate]')?.addEventListener('click',()=>openNavigation(currentSpot));el?.querySelector('[data-delete]')?.addEventListener('click',()=>hideSpot(currentSpot));el?.querySelector('[data-light]')?.addEventListener('click',()=>openLight(currentSpot))});
-function openNavigation(s){if(!s)return;document.getElementById('navigationModal').classList.add('open');document.getElementById('navigationConfirm').onclick=()=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`,'_blank','noopener')}document.getElementById('navigationCancel').onclick=()=>document.getElementById('navigationModal').classList.remove('open');
-
-// 隱藏清單
-function updateHiddenButton(){const b=document.getElementById('sidebarHiddenButton');if(b)b.textContent=`已隱藏地點 (${hidden.length})`}
-function hideSpot(s){if(!s||!confirm(`確定隱藏「${s.name}」？可在回收桶復原。`))return;hidden.push({...s});localStorage.setItem(HIDDEN,JSON.stringify(hidden));if(s.custom){customs=customs.filter(x=>x.id!==s.id);localStorage.setItem(CUSTOM,JSON.stringify(customs))}else{const v=deleted();if(!v.includes(s.id))localStorage.setItem(DELETED,JSON.stringify([...v,s.id]))}map.closePopup();renderMarkers();updateHiddenButton();renderHiddenList()}
-function renderHiddenList(){const box=document.getElementById('hiddenList');box.innerHTML='';if(!hidden.length){box.innerHTML='<p>目前沒有隱藏地點。</p>';return}hidden.forEach(s=>{const el=document.createElement('div');el.className='hidden-item';el.innerHTML=`${s.photo?`<img class="hidden-thumb" src="${s.photo}">`:'<div class="hidden-thumb"></div>'}<div><strong>${s.name}</strong></div><button data-restore="${s.id}">復原</button>`;box.appendChild(el)})}
-function restoreSpot(id){const s=hidden.find(x=>x.id===id);if(!s)return;hidden=hidden.filter(x=>x.id!==id);localStorage.setItem(HIDDEN,JSON.stringify(hidden));localStorage.setItem(DELETED,JSON.stringify(deleted().filter(x=>x!==id)));if(s.custom&&!customs.some(x=>x.id===id)){customs.push(s);localStorage.setItem(CUSTOM,JSON.stringify(customs))}renderMarkers();renderHiddenList();updateHiddenButton()}
-document.getElementById('sidebarHiddenButton').onclick=()=>{renderHiddenList();document.getElementById('hiddenModal').classList.add('open');closeSidebar()};document.getElementById('closeHidden').onclick=()=>document.getElementById('hiddenModal').classList.remove('open');document.getElementById('hiddenList').addEventListener('click',e=>{const b=e.target.closest('[data-restore]');if(b)restoreSpot(b.dataset.restore)});document.getElementById('clearHidden').onclick=()=>{if(confirm('確定清空已隱藏清單？')){const ids=new Set(hidden.filter(s=>s.custom).map(s=>s.id));customs=customs.filter(s=>!ids.has(s.id));localStorage.setItem(CUSTOM,JSON.stringify(customs));hidden=[];localStorage.setItem(HIDDEN,'[]');renderMarkers();renderHiddenList();updateHiddenButton()}};
-
-// 新增街角
-async function reverseGeocode(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`,{headers:{'Accept-Language':'zh-TW'}});const j=await r.json(),a=j.address||{};const country=document.querySelector('[name="country"]'),city=document.querySelector('[name="city"]');if(a.country)country.value=a.country;const name=a.city||a.town||a.village||a.municipality||a.county||a.state;if(name)city.value=name}catch{}}
-function resizePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1200/im.width,800/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
-function analyzePhoto(file){return new Promise(resolve=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=96;c.height=96;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,96,96);const p=x.getImageData(0,0,96,96).data;let green=0,lum=0,n=0;for(let i=0;i<p.length;i+=16){const rr=p[i],g=p[i+1],b=p[i+2];if(g>rr*1.12&&g>b*1.08)green++;lum+=(rr+g+b)/3;n++}resolve(green/n>.16?'tree':'open')};im.src=r.result};r.readAsDataURL(file)})}
-const themeSelect=document.getElementById('themeSelect'),flowerFields=document.getElementById('flowerFields'),flowerSelect=document.querySelector('[name="flowerColor"]');function updateOutfit(){const o=outfit(flowerSelect.value);document.getElementById('outfitPreview').innerHTML=`<strong>${o[0]}</strong><br>${o[1]}`}themeSelect.onchange=()=>{const yes=themeSelect.value==='flower';flowerFields.hidden=!yes;document.getElementById('outfitPreview').hidden=!yes;if(yes)updateOutfit()};flowerSelect.onchange=updateOutfit;
-document.getElementById('recordButton').onclick=()=>{recordMode=true;draft=null;showSelectionHint();document.getElementById('recordPanel').classList.add('open')};document.getElementById('closeRecord').onclick=()=>{recordMode=false;hideSelectionHint();document.getElementById('recordPanel').classList.remove('open');if(draftMarker){map.removeLayer(draftMarker);draftMarker=null}};
-map.on('click',e=>{if(!recordMode)return;draft={lat:e.latlng.lat,lng:e.latlng.lng};hideSelectionHint();if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIcon({theme:'daily'})}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});reverseGeocode(draft.lat,draft.lng)});
-document.getElementById('recordSearchButton').onclick=async()=>{const q=document.getElementById('recordPlaceSearch').value.trim();if(!q)return;const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'zh-TW'}});const a=await r.json();if(a[0]){draft={lat:+a[0].lat,lng:+a[0].lon};hideSelectionHint();if(draftMarker)map.removeLayer(draftMarker);draftMarker=L.marker([draft.lat,draft.lng],{icon:markerIcon({theme:'daily'})}).addTo(map);map.setView([draft.lat,draft.lng],15,{animate:true});reverseGeocode(draft.lat,draft.lng)}};
-document.getElementById('recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!draft)return alert('請先選定位置');const fd=new FormData(e.currentTarget),file=document.getElementById('recordPhoto').files[0];let photo='',shadow='open';if(file){photo=await resizePhoto(file);shadow=await analyzePhoto(file)}const s={id:`custom-${Date.now()}`,name:fd.get('name'),country:fd.get('country'),city:fd.get('city'),theme:fd.get('theme'),flowerColor:fd.get('theme')==='flower'?fd.get('flowerColor'):null,season:fd.get('season'),goldenTime:fd.get('goldenTime'),note:fd.get('note'),lat:draft.lat,lng:draft.lng,photo,shadowType:shadow,custom:true};customs.push(s);localStorage.setItem(CUSTOM,JSON.stringify(customs));unlockAchievement('first','初次捕捉浪漫','紀錄第 1 個街角',20);if(s.theme==='street')unlockAchievement('street','路邊攤美學家','紀錄路邊攤',30);if(s.theme==='flower')unlockAchievement('flower','花季配色師','紀錄花朵街角',30);if(draftMarker)map.removeLayer(draftMarker);draft=null;recordMode=false;hideSelectionHint();e.currentTarget.reset();document.getElementById('recordPanel').classList.remove('open');renderMarkers();map.setView([s.lat,s.lng],15,{animate:true})});
-
-// 光影與成就
-let modalSpot=null;const lightModal=document.getElementById('lightModal'),modalDate=document.getElementById('modalDate'),modalTime=document.getElementById('modalTime');const today=new Date();modalDate.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-function openLight(s){if(!s)return;unlockAchievement('light','追光者','使用照片光影模擬',25);modalSpot=s;document.getElementById('modalPhoto').src=s.photo||'';lightModal.classList.add('open');updateLight()}function updateLight(){if(!modalSpot)return;const minutes=+modalTime.value;document.getElementById('modalTimeValue').textContent=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;const [y,m,d]=modalDate.value.split('-').map(Number),p=SunCalc.getPosition(new Date(y,m-1,d,Math.floor(minutes/60),minutes%60),modalSpot.lat,modalSpot.lng),alt=p.altitude*180/Math.PI,az=(p.azimuth*180/Math.PI+360)%360;document.getElementById('modalAngles').textContent=`方位角：${az.toFixed(1)}°　仰角：${alt.toFixed(1)}°`;const overlay=document.getElementById('lightOverlay'),shadow=document.getElementById('shadowLayer'),shift=az/360*160-80;let tint='rgba(255,255,255,0)',opacity=.18;if(alt<-6||minutes>=1050){tint='rgba(35,48,92,.58)';opacity=.72}else if(minutes<=480||minutes>=990){tint='rgba(255,145,72,.38)';opacity=.55}overlay.style.background=tint;shadow.style.opacity=opacity;const type=modalSpot.shadowType||'open';if(type==='tree'){shadow.style.background='radial-gradient(circle at 55% 42%,transparent 0 6%,rgba(20,31,20,.6) 7% 18%,transparent 20%)';shadow.style.transform=`translateX(${shift*.35}px)`}else{shadow.style.background='linear-gradient(115deg,rgba(12,18,20,.55) 0 32%,transparent 32% 72%,rgba(12,18,20,.22) 72%)';shadow.style.transform=`translateX(${shift*.5}px)`}}modalDate.oninput=updateLight;modalTime.oninput=updateLight;document.getElementById('closeLight').onclick=()=>lightModal.classList.remove('open');
-
-function saveProgress(){localStorage.setItem(PROGRESS,JSON.stringify(progress))}function levelFor(p){return p>=500?'光影收藏家':p>=200?'街角詩人':p>=80?'感性觀察者':'街角路人'}function updateProgressUI(){document.getElementById('pointsValue').textContent=`${progress.points||0} Pts`;document.getElementById('levelTitle').textContent=levelFor(progress.points||0);document.querySelectorAll('.achievement-badge').forEach(b=>b.classList.toggle('unlocked',!!progress.badges?.[b.dataset.badge]))}function unlockAchievement(key,title,text,pts){if(progress.badges?.[key])return;progress.badges[key]=true;progress.points=(progress.points||0)+pts;saveProgress();updateProgressUI();const toast=document.getElementById('achievementToast');document.getElementById('toastTitle').textContent=`成就解鎖｜${title}`;document.getElementById('toastText').textContent=`${text}　+${pts} Pts`;toast.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>toast.classList.remove('show'),4200)}
-function openSidebar(){document.getElementById('exploreSidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('open')}function closeSidebar(){document.getElementById('exploreSidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open')}
-document.getElementById('menuButton').onclick=openSidebar;document.getElementById('sidebarClose').onclick=closeSidebar;document.getElementById('sidebarOverlay').onclick=closeSidebar;
-document.getElementById('openLogin').onclick=()=>document.getElementById('loginModal').classList.add('open');document.getElementById('closeLogin').onclick=()=>document.getElementById('loginModal').classList.remove('open');document.getElementById('guestLogin').onclick=()=>{document.getElementById('accountName').textContent='訪客探索模式';document.getElementById('loginModal').classList.remove('open')};document.getElementById('nicknameLogin').onclick=()=>{const n=document.getElementById('nicknameInput').value.trim();if(!n)return;document.getElementById('accountName').textContent=`${n}的感性探索`;document.querySelector('.account-avatar').textContent=n.slice(0,1);document.getElementById('loginModal').classList.remove('open')};
-
-init();
-document.getElementById('zoomInButton').addEventListener('click',function(){map.zoomIn()});
-document.getElementById('zoomOutButton').addEventListener('click',function(){map.zoomOut()});
-
-if (typeof renderLeftRailLists === 'function') renderLeftRailLists();
-if (typeof init === 'function' && (!markers || !markers.length)) init();
-
-// ===== 補回：左側快捷列按鈕與自訂清單功能 =====
+// ===== 自訂清單與最近瀏覽 =====
 const LISTS_KEY = 'sensibility-lists-v2';
 const RECENT_KEY = 'sensibility-recent-v1';
 
@@ -247,7 +185,7 @@ function renderLeftRailLists() {
 
   box.querySelectorAll('[data-open-list]').forEach(btn => {
     btn.onclick = () => {
-      if (typeof closeSidebar === 'function') closeSidebar();
+      closeSidebar();
       openSingleListDrawer(btn.dataset.openList);
     };
   });
@@ -273,68 +211,463 @@ function createNewList() {
   openSavedDrawer();
 }
 
-// 讓大卡片支援加入自訂清單與紀錄最近瀏覽
-const _origOpenSpotSheet2 = openSpotSheet;
-openSpotSheet = function(s) {
+function openSpotSheet(s) {
+  currentSpot = s;
   recordRecentSpot(s);
-  _origOpenSpotSheet2(s);
-  const body = document.querySelector('#spotSheetContent .film-card-body');
-  if (!body) return;
-
-  const saveBar = document.createElement('div');
-  saveBar.className = 'save-cat-pills';
-  saveBar.innerHTML = userLists.map(l => {
-    const isSaved = l.spotIds.includes(s.id);
-    return `<button type="button" class="cat-pill ${isSaved ? 'active' : ''}" data-toggle-list="${l.id}">
-      ${isSaved ? '★ ' : '☆ '}${l.icon} ${l.name}
-    </button>`;
-  }).join('') + `<button type="button" class="cat-pill" id="quickNewListBtn">＋ 新清單</button>`;
-
-  body.querySelector('.place')?.after(saveBar);
-
-  saveBar.querySelectorAll('[data-toggle-list]').forEach(btn => {
-    btn.onclick = () => {
-      const list = userLists.find(x => x.id === btn.dataset.toggleList);
-      if (!list) return;
-      if (list.spotIds.includes(s.id)) {
-        list.spotIds = list.spotIds.filter(id => id !== s.id);
-      } else {
-        list.spotIds.push(s.id);
-      }
-      saveListsData();
-      openSpotSheet(s);
-    };
-  });
-
-  saveBar.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
-    createNewList();
-    openSpotSheet(s);
-  });
-};
-
-function openSavedDrawer() {
   const sheet = document.getElementById('spotSheet');
   const content = document.getElementById('spotSheetContent');
-  const allIds = visible().map(s => s.id);
+  content.innerHTML = card(s);
+  sheet.classList.add('open');
 
+  // 加入清單膠囊按鈕列
+  const body = content.querySelector('.film-card-body');
+  if (body) {
+    const saveBar = document.createElement('div');
+    saveBar.className = 'save-cat-pills';
+    saveBar.innerHTML = userLists.map(l => {
+      const isSaved = l.spotIds.includes(s.id);
+      return `<button type="button" class="cat-pill ${isSaved ? 'active' : ''}" data-toggle-list="${l.id}">
+        ${isSaved ? '★ ' : '☆ '}${l.icon} ${l.name}
+      </button>`;
+    }).join('') + `<button type="button" class="cat-pill" id="quickNewListBtn">＋ 新清單</button>`;
+    body.querySelector('.place')?.after(saveBar);
+
+    saveBar.querySelectorAll('[data-toggle-list]').forEach(btn => {
+      btn.onclick = () => {
+        const list = userLists.find(x => x.id === btn.dataset.toggleList);
+        if (!list) return;
+        if (list.spotIds.includes(s.id)) {
+          list.spotIds = list.spotIds.filter(id => id !== s.id);
+        } else {
+          list.spotIds.push(s.id);
+        }
+        saveListsData();
+        openSpotSheet(s);
+      };
+    });
+
+    saveBar.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
+      createNewList();
+      openSpotSheet(s);
+    });
+  }
+
+  content.querySelector('[data-navigate]')?.addEventListener('click', () => openNavigation(s));
+  content.querySelector('[data-streetview]')?.addEventListener('click', () => {
+    window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${s.lat},${s.lng}`, '_blank', 'noopener');
+  });
+  content.querySelector('[data-delete]')?.addEventListener('click', () => { closeSpotSheet(); hideSpot(s); });
+  content.querySelectorAll('[data-light]').forEach(el => {
+    el.addEventListener('click', () => {
+      const photos = getSnapPhotos(s);
+      if (photos[0]) s.photo = photos[0];
+      openLight(s);
+    });
+  });
+  content.querySelectorAll('[data-upload]').forEach(el => {
+    el.addEventListener('click', () => {
+      const input = document.getElementById('snapUploadInput');
+      if (!input) return;
+      input.value = '';
+      input.onchange = e => handleSnapUpload(e.target.files[0], s);
+      input.click();
+    });
+  });
+}
+
+function closeSpotSheet() { document.getElementById('spotSheet')?.classList.remove('open'); }
+document.getElementById('closeSheet')?.addEventListener('click', closeSpotSheet);
+map.on('click', () => {
+  closeSpotSheet();
+  if (!recordMode) document.getElementById('recordPanel')?.classList.remove('open');
+});
+
+function renderMarkers() {
+  markers.forEach(m => m.remove());
+  markers = [];
+  filtered().forEach(s => {
+    const m = L.marker([s.lat, s.lng], { icon: markerIcon(s) }).addTo(map);
+    m.sensibilitySpot = s;
+    m.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      openSpotSheet(s);
+      const targetPoint = map.project([s.lat, s.lng], 15).add([0, 140]);
+      map.setView(map.unproject(targetPoint, 15), 15, { animate: true, duration: 0.8 });
+    });
+    markers.push(m);
+  });
+}
+
+async function init() {
+  try {
+    const r = await fetch(`spots.json?v=${Date.now()}`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    defaults = (Array.isArray(data) && data.length ? data : FALLBACK_SPOTS).map(s => ({
+      ...s,
+      goldenTime: s.time || s.goldenTime || '',
+      shadowType: 'open'
+    }));
+  } catch (err) {
+    console.warn('改用內建保底地標：', err);
+    defaults = FALLBACK_SPOTS.map(s => ({ ...s, shadowType: 'open' }));
+  }
+  renderMarkers();
+  updateHiddenButton();
+  updateProgressUI();
+}
+
+function showSelectionHint() { document.getElementById('selectionBanner')?.classList.add('active'); }
+function hideSelectionHint() { document.getElementById('selectionBanner')?.classList.remove('active'); }
+
+// 搜尋與側邊欄
+document.getElementById('placeSearchForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = document.getElementById('placeSearchInput').value.trim();
+  if (!q) return;
+  const m = visible().find(s => s.name.includes(q) || `${s.name} ${s.city || ''}`.includes(q));
+  if (m) {
+    openSpotSheet(m);
+    map.flyTo([m.lat, m.lng], 15, { duration: .9 });
+    return;
+  }
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'zh-TW' } });
+    const a = await r.json();
+    if (a[0]) map.flyTo([+a[0].lat, +a[0].lon], 15, { duration: 1 });
+  } catch {}
+});
+
+function openSidebar() {
+  document.getElementById('exploreSidebar')?.classList.add('open');
+  document.getElementById('sidebarOverlay')?.classList.add('open');
+}
+function closeSidebar() {
+  document.getElementById('exploreSidebar')?.classList.remove('open');
+  document.getElementById('sidebarOverlay')?.classList.remove('open');
+}
+document.getElementById('menuButton')?.addEventListener('click', openSidebar);
+document.getElementById('sidebarClose')?.addEventListener('click', closeSidebar);
+document.getElementById('sidebarOverlay')?.addEventListener('click', closeSidebar);
+
+document.getElementById('themeFilter')?.addEventListener('change', e => { theme = e.target.value; renderMarkers(); });
+document.getElementById('seasonFilter')?.addEventListener('change', e => { season = e.target.value; renderMarkers(); });
+document.getElementById('resetFilters')?.addEventListener('click', () => {
+  theme = 'all';
+  season = 'all';
+  document.getElementById('themeFilter').value = 'all';
+  document.getElementById('seasonFilter').value = 'all';
+  renderMarkers();
+});
+
+// 導航確認
+function openNavigation(s) {
+  if (!s) return;
+  document.getElementById('navigationModal')?.classList.add('open');
+  const confirmBtn = document.getElementById('navigationConfirm');
+  if (confirmBtn) confirmBtn.onclick = () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`, '_blank', 'noopener');
+}
+document.getElementById('navigationCancel')?.addEventListener('click', () => document.getElementById('navigationModal')?.classList.remove('open'));
+
+// 隱藏清單
+function updateHiddenButton() {
+  const b = document.getElementById('sidebarHiddenButton');
+  if (b) b.textContent = `已隱藏地點 (${hidden.length})`;
+}
+function hideSpot(s) {
+  if (!s || !confirm(`確定隱藏「${s.name}」？可在回收桶復原。`)) return;
+  hidden.push({ ...s });
+  localStorage.setItem(HIDDEN, JSON.stringify(hidden));
+  if (s.custom) {
+    customs = customs.filter(x => x.id !== s.id);
+    localStorage.setItem(CUSTOM, JSON.stringify(customs));
+  } else {
+    const v = deleted();
+    if (!v.includes(s.id)) localStorage.setItem(DELETED, JSON.stringify([...v, s.id]));
+  }
+  renderMarkers();
+  updateHiddenButton();
+  renderHiddenList();
+}
+function renderHiddenList() {
+  const box = document.getElementById('hiddenList');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!hidden.length) {
+    box.innerHTML = '<p>目前沒有隱藏地點。</p>';
+    return;
+  }
+  hidden.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'hidden-item';
+    el.innerHTML = `${s.photo ? `<img class="hidden-thumb" src="${s.photo}">` : '<div class="hidden-thumb"></div>'}<div><strong>${s.name}</strong></div><button data-restore="${s.id}">復原</button>`;
+    box.appendChild(el);
+  });
+}
+function restoreSpot(id) {
+  const s = hidden.find(x => x.id === id);
+  if (!s) return;
+  hidden = hidden.filter(x => x.id !== id);
+  localStorage.setItem(HIDDEN, JSON.stringify(hidden));
+  localStorage.setItem(DELETED, JSON.stringify(deleted().filter(x => x !== id)));
+  if (s.custom && !customs.some(x => x.id === id)) {
+    customs.push(s);
+    localStorage.setItem(CUSTOM, JSON.stringify(customs));
+  }
+  renderMarkers();
+  renderHiddenList();
+  updateHiddenButton();
+}
+document.getElementById('sidebarHiddenButton')?.addEventListener('click', () => {
+  renderHiddenList();
+  document.getElementById('hiddenModal')?.classList.add('open');
+  closeSidebar();
+});
+document.getElementById('closeHidden')?.addEventListener('click', () => document.getElementById('hiddenModal')?.classList.remove('open'));
+document.getElementById('hiddenList')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-restore]');
+  if (b) restoreSpot(b.dataset.restore);
+});
+document.getElementById('clearHidden')?.addEventListener('click', () => {
+  if (confirm('確定清空已隱藏清單？')) {
+    const ids = new Set(hidden.filter(s => s.custom).map(s => s.id));
+    customs = customs.filter(s => !ids.has(s.id));
+    localStorage.setItem(CUSTOM, JSON.stringify(customs));
+    hidden = [];
+    localStorage.setItem(HIDDEN, '[]');
+    renderMarkers();
+    renderHiddenList();
+    updateHiddenButton();
+  }
+});
+
+// 新增街角
+async function reverseGeocode(lat, lng) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`, { headers: { 'Accept-Language': 'zh-TW' } });
+    const j = await r.json(), a = j.address || {};
+    const country = document.querySelector('[name="country"]'), city = document.querySelector('[name="city"]');
+    if (a.country && country) country.value = a.country;
+    const name = a.city || a.town || a.village || a.municipality || a.county || a.state;
+    if (name && city) city.value = name;
+  } catch {}
+}
+function resizePhoto(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, 1200 / im.width, 800 / im.height), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s);
+        c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', .82));
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+function analyzePhoto(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(im, 0, 0, 96, 96);
+        const p = x.getImageData(0, 0, 96, 96).data;
+        let green = 0, n = 0;
+        for (let i = 0; i < p.length; i += 16) {
+          if (p[i + 1] > p[i] * 1.12 && p[i + 1] > p[i + 2] * 1.08) green++;
+          n++;
+        }
+        resolve(green / n > .16 ? 'tree' : 'open');
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+const themeSelect = document.getElementById('themeSelect'), flowerFields = document.getElementById('flowerFields'), flowerSelect = document.querySelector('[name="flowerColor"]');
+function updateOutfit() {
+  if (!flowerSelect) return;
+  const o = outfit(flowerSelect.value);
+  document.getElementById('outfitPreview').innerHTML = `<strong>${o[0]}</strong><br>${o[1]}`;
+}
+themeSelect?.addEventListener('change', () => {
+  const yes = themeSelect.value === 'flower';
+  if (flowerFields) flowerFields.hidden = !yes;
+  const prev = document.getElementById('outfitPreview');
+  if (prev) prev.hidden = !yes;
+  if (yes) updateOutfit();
+});
+flowerSelect?.addEventListener('change', updateOutfit);
+
+document.getElementById('recordButton')?.addEventListener('click', () => {
+  recordMode = true;
+  draft = null;
+  showSelectionHint();
+  document.getElementById('recordPanel')?.classList.add('open');
+});
+document.getElementById('closeRecord')?.addEventListener('click', () => {
+  recordMode = false;
+  hideSelectionHint();
+  document.getElementById('recordPanel')?.classList.remove('open');
+  if (draftMarker) { map.removeLayer(draftMarker); draftMarker = null; }
+});
+map.on('click', e => {
+  if (!recordMode) return;
+  draft = { lat: e.latlng.lat, lng: e.latlng.lng };
+  hideSelectionHint();
+  if (draftMarker) map.removeLayer(draftMarker);
+  draftMarker = L.marker([draft.lat, draft.lng], { icon: markerIcon({ theme: 'daily' }) }).addTo(map);
+  map.setView([draft.lat, draft.lng], 15, { animate: true });
+  reverseGeocode(draft.lat, draft.lng);
+});
+document.getElementById('recordSearchButton')?.addEventListener('click', async () => {
+  const q = document.getElementById('recordPlaceSearch').value.trim();
+  if (!q) return;
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'zh-TW' } });
+  const a = await r.json();
+  if (a[0]) {
+    draft = { lat: +a[0].lat, lng: +a[0].lon };
+    hideSelectionHint();
+    if (draftMarker) map.removeLayer(draftMarker);
+    draftMarker = L.marker([draft.lat, draft.lng], { icon: markerIcon({ theme: 'daily' }) }).addTo(map);
+    map.setView([draft.lat, draft.lng], 15, { animate: true });
+    reverseGeocode(draft.lat, draft.lng);
+  }
+});
+document.getElementById('recordForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!draft) return alert('請先選定位置');
+  const fd = new FormData(e.currentTarget), file = document.getElementById('recordPhoto').files[0];
+  let photo = '', shadow = 'open';
+  if (file) {
+    photo = await resizePhoto(file);
+    shadow = await analyzePhoto(file);
+  }
+const s = {
+    id: `custom-${Date.now()}`,
+    name: fd.get('name'),
+    country: fd.get('country'),
+    city: fd.get('city'),
+    theme: fd.get('theme'),
+    flowerColor: fd.get('theme') === 'flower' ? fd.get('flowerColor') : null,
+    season: fd.get('season'),
+    goldenTime: fd.get('goldenTime'),
+    note: fd.get('note'),
+    lat: draft.lat,
+    lng: draft.lng,
+    photo,
+    shadowType: shadow,
+    custom: true
+  };
+  customs.push(s);
+  localStorage.setItem(CUSTOM, JSON.stringify(customs));
+  unlockAchievement('first', '初次捕捉浪漫', '紀錄第 1 個街角', 20);
+  if (s.theme === 'street') unlockAchievement('street', '路邊攤美學家', '紀錄路邊攤', 30);
+  if (s.theme === 'flower') unlockAchievement('flower', '花季配色師', '紀錄花朵街角', 30);
+  if (draftMarker) map.removeLayer(draftMarker);
+  draft = null;
+  recordMode = false;
+  hideSelectionHint();
+  e.currentTarget.reset();
+  document.getElementById('recordPanel')?.classList.remove('open');
+  renderMarkers();
+  map.setView([s.lat, s.lng], 15, { animate: true });
+});
+
+// 光影模擬與成就系統
+let modalSpot = null;
+const lightModal = document.getElementById('lightModal'), modalDate = document.getElementById('modalDate'), modalTime = document.getElementById('modalTime');
+const today = new Date();
+if (modalDate) modalDate.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+function openLight(s) {
+  if (!s) return;
+  unlockAchievement('light', '追光者', '使用照片光影模擬', 25);
+  modalSpot = s;
+  const img = document.getElementById('modalPhoto');
+  if (img) img.src = s.photo || '';
+  lightModal?.classList.add('open');
+  updateLight();
+}
+
+function updateLight() {
+  if (!modalSpot || !modalTime || !modalDate) return;
+  const minutes = +modalTime.value;
+  document.getElementById('modalTimeValue').textContent = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const [y, m, d] = modalDate.value.split('-').map(Number);
+  const p = SunCalc.getPosition(new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60), modalSpot.lat, modalSpot.lng);
+  const alt = p.altitude * 180 / Math.PI, az = (p.azimuth * 180 / Math.PI + 360) % 360;
+  document.getElementById('modalAngles').textContent = `方位角：${az.toFixed(1)}°　仰角：${alt.toFixed(1)}°`;
+  const overlay = document.getElementById('lightOverlay'), shadow = document.getElementById('shadowLayer'), shift = az / 360 * 160 - 80;
+  let tint = 'rgba(255,255,255,0)', opacity = .18;
+  if (alt < -6 || minutes >= 1050) { tint = 'rgba(35,48,92,.58)'; opacity = .72; }
+  else if (minutes <= 480 || minutes >= 990) { tint = 'rgba(255,145,72,.38)'; opacity = .55; }
+  if (overlay) overlay.style.background = tint;
+  if (shadow) {
+    shadow.style.opacity = opacity;
+    const type = modalSpot.shadowType || 'open';
+    if (type === 'tree') {
+      shadow.style.background = 'radial-gradient(circle at 55% 42%,transparent 0 6%,rgba(20,31,20,.6) 7% 18%,transparent 20%)';
+      shadow.style.transform = `translateX(${shift * .35}px)`;
+    } else {
+      shadow.style.background = 'linear-gradient(115deg,rgba(12,18,20,.55) 0 32%,transparent 32% 72%,rgba(12,18,20,.22) 72%)';
+      shadow.style.transform = `translateX(${shift * .5}px)`;
+    }
+  }
+}
+modalDate?.addEventListener('input', updateLight);
+modalTime?.addEventListener('input', updateLight);
+document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
+
+function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); }
+function levelFor(p) { return p >= 500 ? '光影收藏家' : p >= 200 ? '街角詩人' : p >= 80 ? '感性觀察者' : '街角路人'; }
+function updateProgressUI() {
+  const ptsEl = document.getElementById('pointsValue'), lvlEl = document.getElementById('levelTitle');
+  if (ptsEl) ptsEl.textContent = `${progress.points || 0} Pts`;
+  if (lvlEl) lvlEl.textContent = levelFor(progress.points || 0);
+}
+function unlockAchievement(key, title, text, pts) {
+  if (progress.badges?.[key]) return;
+  progress.badges[key] = true;
+  progress.points = (progress.points || 0) + pts;
+  saveProgress();
+  updateProgressUI();
+  const toast = document.getElementById('achievementToast');
+  if (toast) {
+    document.getElementById('toastTitle').textContent = `成就解鎖｜${title}`;
+    document.getElementById('toastText').textContent = `${text}　+${pts} Pts`;
+    toast.classList.add('show');
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => toast.classList.remove('show'), 4200);
+  }
+}
+
+// 抽屜分頁（已儲存 / 最近瀏覽 / 成就牆）
+function openSavedDrawer() {
+  const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
+  const allIds = visible().map(s => s.id);
   content.innerHTML = `
     <h2>🔖 已儲存的清單</h2>
     <button class="new-list-btn" id="drawerNewListBtn" type="button">＋ 新增清單</button>
     <div>
       ${userLists.map(l => {
         const validCount = l.spotIds.filter(id => allIds.includes(id)).length;
-        return `
-          <div class="saved-list-row" data-view-list="${l.id}">
-            <div class="saved-list-icon">${l.icon}</div>
-            <div>
-              <strong>${l.name}</strong>
-              <div class="place">私人 · ${validCount} 個地點</div>
-            </div>
-          </div>`;
+        return `<div class="saved-list-row" data-view-list="${l.id}">
+          <div class="saved-list-icon">${l.icon}</div>
+          <div><strong>${l.name}</strong><div class="place">私人 · ${validCount} 個地點</div></div>
+        </div>`;
       }).join('')}
     </div>`;
   sheet.classList.add('open');
-
   content.querySelector('#drawerNewListBtn')?.addEventListener('click', createNewList);
   content.querySelectorAll('[data-view-list]').forEach(row => {
     row.onclick = () => openSingleListDrawer(row.dataset.viewList);
@@ -344,11 +677,9 @@ function openSavedDrawer() {
 function openSingleListDrawer(listId) {
   const list = userLists.find(x => x.id === listId);
   if (!list) return openSavedDrawer();
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
+  const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
   const allSpots = visible();
   const spotsInList = list.spotIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
-
   content.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
       <button type="button" id="backToListsBtn" style="border:none;background:#EFECE4;border-radius:8px;padding:4px 10px;cursor:pointer;">‹ 返回</button>
@@ -363,7 +694,6 @@ function openSingleListDrawer(listId) {
         </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個清單還是空的，點擊地圖上的景點即可加入！</p>'}
     </div>`;
   sheet.classList.add('open');
-
   content.querySelector('#backToListsBtn')?.addEventListener('click', openSavedDrawer);
   content.querySelectorAll('[data-jump-id]').forEach(item => {
     item.onclick = () => {
@@ -374,11 +704,9 @@ function openSingleListDrawer(listId) {
 }
 
 function openRecentDrawer() {
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
+  const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
   const allSpots = visible();
   const list = recentIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
-
   content.innerHTML = `
     <h2>🕒 最近瀏覽的街角</h2>
     <div style="margin-top:12px;">
@@ -389,7 +717,6 @@ function openRecentDrawer() {
         </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}
     </div>`;
   sheet.classList.add('open');
-
   content.querySelectorAll('[data-jump-id]').forEach(item => {
     item.onclick = () => {
       const target = allSpots.find(x => x.id === item.dataset.jumpId);
@@ -399,8 +726,7 @@ function openRecentDrawer() {
 }
 
 function openAchievementsDrawer() {
-  const sheet = document.getElementById('spotSheet');
-  const content = document.getElementById('spotSheetContent');
+  const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
   content.innerHTML = `
     <h2>🏅 感性點數與成就牆</h2>
     <div class="points-row" style="margin:14px 0;">
@@ -416,49 +742,36 @@ function openAchievementsDrawer() {
   sheet.classList.add('open');
 }
 
-// 正式綁定左側三個按鈕與側邊欄按鈕
-document.getElementById('railMenuBtn')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.add('open');
-  document.getElementById('sidebarOverlay')?.classList.add('open');
-});
-document.getElementById('railSavedBtn')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.remove('open');
-  document.getElementById('sidebarOverlay')?.classList.remove('open');
-  openSavedDrawer();
-});
-document.getElementById('railRecentBtn')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.remove('open');
-  document.getElementById('sidebarOverlay')?.classList.remove('open');
-  openRecentDrawer();
-});
-document.getElementById('sidebarSavedBtn')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.remove('open');
-  document.getElementById('sidebarOverlay')?.classList.remove('open');
-  openSavedDrawer();
-});
-document.getElementById('sidebarRecentBtn')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.remove('open');
-  document.getElementById('sidebarOverlay')?.classList.remove('open');
-  openRecentDrawer();
-});
-document.getElementById('openFullAchievements')?.addEventListener('click', () => {
-  document.getElementById('exploreSidebar')?.classList.remove('open');
-  document.getElementById('sidebarOverlay')?.classList.remove('open');
-  openAchievementsDrawer();
+document.getElementById('railMenuBtn')?.addEventListener('click', openSidebar);
+document.getElementById('railSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
+document.getElementById('railRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
+document.getElementById('sidebarSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
+document.getElementById('sidebarRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
+document.getElementById('openFullAchievements')?.addEventListener('click', () => { closeSidebar(); openAchievementsDrawer(); });
+
+document.getElementById('zoomInButton')?.addEventListener('click', () => map.zoomIn());
+document.getElementById('zoomOutButton')?.addEventListener('click', () => map.zoomOut());
+document.getElementById('locateButton')?.addEventListener('click', () => {
+  if (!navigator.geolocation) return alert('瀏覽器不支援 GPS 定位');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (gpsMarker) map.removeLayer(gpsMarker);
+    if (gpsCircle) map.removeLayer(gpsCircle);
+    gpsMarker = L.circleMarker([latitude, longitude], { radius: 8, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map);
+    gpsCircle = L.circle([latitude, longitude], { radius: accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.12 }).addTo(map);
+    map.flyTo([latitude, longitude], 16);
+  }, () => alert('無法取得目前位置，請確認已開啟定位權限'));
 });
 
-renderLeftRailLists();
-
-// ===== Supabase 初始化（請到 supabase.com 免費建專案並填入這兩個值） =====
+// ===== Supabase 初始化 =====
 const SUPABASE_URL = 'https://udnogmlroodlrgxefsws.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_I4oosNpbCDBOdLmhEnDzng_BB2wVXij';
 const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
-let currentUser = null; // 儲存目前登入的全球用戶資訊
+let currentUser = null;
 
-// 更新側邊欄的帳號顯示狀態
 function updateAccountUI(user) {
   currentUser = user;
   const nameEl = document.getElementById('accountName');
@@ -480,13 +793,11 @@ function updateAccountUI(user) {
   }
 }
 
-// 綁定登入彈窗事件
 function initAuth() {
   const modal = document.getElementById('loginModal');
   const msgEl = document.getElementById('authMsg');
   const openBtn = document.getElementById('openLogin');
 
-  // 點擊側邊欄「登入 / 註冊」或「登出帳號」
   openBtn?.addEventListener('click', async () => {
     if (currentUser && sb) {
       await sb.auth.signOut();
@@ -500,14 +811,14 @@ function initAuth() {
   document.getElementById('closeLogin')?.addEventListener('click', () => modal?.classList.remove('open'));
   document.getElementById('guestLogin')?.addEventListener('click', () => modal?.classList.remove('open'));
 
-  // 註冊新帳號
   document.getElementById('btnSignUp')?.addEventListener('click', async () => {
-    if (!sb) return (msgEl.textContent = '請先在 app.js 填入 Supabase 網址與金鑰');
+    if (!sb) return (msgEl.textContent = 'Supabase 尚未連線');
     const nickname = document.getElementById('authNickname').value.trim();
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
 
     if (!email || password.length < 6) return (msgEl.textContent = '請輸入有效 Email 與至少 6 碼密碼');
+    msgEl.style.color = '#5C5346';
     msgEl.textContent = '註冊處理中...';
 
     const { data, error } = await sb.auth.signUp({
@@ -517,6 +828,7 @@ function initAuth() {
     });
 
     if (error) {
+      msgEl.style.color = '#ce176f';
       msgEl.textContent = '註冊失敗：' + error.message;
     } else {
       msgEl.style.color = '#2c6e49';
@@ -526,13 +838,13 @@ function initAuth() {
     }
   });
 
-  // 立即登入
   document.getElementById('btnSignIn')?.addEventListener('click', async () => {
-    if (!sb) return (msgEl.textContent = '請先在 app.js 填入 Supabase 網址與金鑰');
+    if (!sb) return (msgEl.textContent = 'Supabase 尚未連線');
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
 
     if (!email || !password) return (msgEl.textContent = '請輸入 Email 與密碼');
+    msgEl.style.color = '#5C5346';
     msgEl.textContent = '驗證中...';
 
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -545,7 +857,6 @@ function initAuth() {
     }
   });
 
-  // 網頁重新整理時，自動恢復登入狀態
   if (sb) {
     sb.auth.getSession().then(({ data }) => {
       if (data?.session?.user) updateAccountUI(data.session.user);
@@ -553,4 +864,7 @@ function initAuth() {
   }
 }
 
+// 啟動初始化
+renderLeftRailLists();
+init();
 initAuth();
