@@ -520,3 +520,10 @@
   background: #E2DCD0;
   margin: 2px 0;
 }
+
+/* 電腦版隱藏搜尋框內重複的三條槓（統一使用最左側快捷列的三條槓） */
+@media (min-width: 768px) {
+  #menuButton {
+    display: none !important;
+  }
+}
