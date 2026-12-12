@@ -561,18 +561,30 @@ themeSelect?.addEventListener('change', () => {
 });
 flowerSelect?.addEventListener('change', updateOutfit);
 
+function closeRecordPanel() {
+  recordMode = false;
+  hideSelectionHint();
+  document.getElementById('recordPanel')?.classList.remove('open');
+  document.getElementById('sheetBackdrop')?.classList.remove('record-mode');
+  if (draftMarker) { map.removeLayer(draftMarker); draftMarker = null; }
+}
+
 document.getElementById('recordButton')?.addEventListener('click', () => {
   recordMode = true;
   draft = null;
   showSelectionHint();
   document.getElementById('recordPanel')?.classList.add('open');
+  document.getElementById('sheetBackdrop')?.classList.add('record-mode');
 });
-document.getElementById('closeRecord')?.addEventListener('click', () => {
-  recordMode = false;
-  hideSelectionHint();
-  document.getElementById('recordPanel')?.classList.remove('open');
-  if (draftMarker) { map.removeLayer(draftMarker); draftMarker = null; }
+
+document.getElementById('closeRecord')?.addEventListener('click', closeRecordPanel);
+
+document.getElementById('sheetBackdrop')?.addEventListener('click', () => {
+  if (document.getElementById('recordPanel')?.classList.contains('open')) {
+    closeRecordPanel();
+  }
 });
+
 map.on('click', e => {
   if (!recordMode) return;
   draft = { lat: e.latlng.lat, lng: e.latlng.lng };
