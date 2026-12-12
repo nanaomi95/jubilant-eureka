@@ -15,17 +15,47 @@ body {
 }
 #map { width: 100%; height: 100vh; }
 
-/* ===== 搜尋與選單 ===== */
-.search-wrap {
+/* ===== 頂部三頁導覽列（地圖 / 瀑布 / 我的）＋ 條件顯示搜尋框 ===== */
+.top-nav-wrap {
   position: fixed;
   z-index: 1300;
-  top: 14px;
+  top: 12px;
   left: 14px;
-  width: min(430px, calc(100% - 28px));
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
 }
+.view-switcher {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-radius: 999px;
+  box-shadow: 0 5px 18px rgba(41, 40, 38, 0.16);
+  pointer-events: auto;
+}
+.view-tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  color: #5C5346;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.view-tab.active {
+  background: #292826;
+  color: #FAF8F5;
+}
 .search-box {
-  height: 52px;
+  width: min(440px, 100%);
+  height: 50px;
   display: flex;
   align-items: center;
   background: #fff;
@@ -35,8 +65,8 @@ body {
   pointer-events: auto;
 }
 .menu-button {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex: none;
   border: 0;
   border-radius: 50%;
@@ -46,20 +76,25 @@ body {
 }
 .search-box input {
   flex: 1;
-  height: 44px;
+  height: 42px;
   border: 0;
   outline: 0;
   padding: 0 8px;
   font-size: 15px;
 }
 .search-submit {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border: 0;
   border-radius: 50%;
   background: transparent;
   font-size: 19px;
   cursor: pointer;
+}
+.search-box[hidden],
+.toolbar[hidden],
+.page-view[hidden] {
+  display: none !important;
 }
 
 /* ===== 底部工具列與控制按鈕 ===== */
@@ -72,6 +107,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-end;
+  gap: 10px;
   z-index: 950;
 }
 .record-button {
@@ -143,6 +179,176 @@ body {
   text-align: center;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .24);
 }
+
+/* ===== 瀑布分頁 & 我的分頁 ===== */
+.page-view {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: #FAF8F5;
+  overflow-y: auto;
+  padding: 68px 14px 88px;
+}
+.wall-pills {
+  max-width: 1100px;
+  margin: 0 auto 14px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.wall-pills::-webkit-scrollbar { display: none; }
+.wall-pill {
+  flex: none;
+  border: 1px solid #DFD8CA;
+  background: #fff;
+  color: #5C5346;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wall-pill.active {
+  background: #292826;
+  color: #fff;
+  border-color: #292826;
+}
+.wall-masonry {
+  max-width: 1100px;
+  margin: 0 auto;
+  columns: 2 160px;
+  column-gap: 12px;
+}
+.wall-card {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(41, 40, 38, 0.08);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.wall-card:hover { transform: translateY(-2px); }
+.wall-media { position: relative; }
+.wall-media img {
+  width: 100%;
+  max-height: 340px;
+  display: block;
+  object-fit: cover;
+}
+.wall-float-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(41, 40, 38, 0.78);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.wall-card-info {
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.wall-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #292826;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wall-like-btn {
+  border: 0;
+  background: #F4F1EA;
+  color: #5C5346;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.wall-like-btn.liked {
+  background: #FCE7F3;
+  color: #DB2777;
+}
+.wall-empty-box {
+  max-width: 440px;
+  margin: 48px auto;
+  text-align: center;
+  padding: 28px 20px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(41, 40, 38, 0.06);
+}
+
+/* ===== 「我的」分頁個人中心 ===== */
+.me-container { max-width: 860px; margin: 0 auto; }
+.me-profile-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 6px 20px rgba(41, 40, 38, 0.08);
+  margin-bottom: 20px;
+}
+.me-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.me-avatar { width: 52px; height: 52px; font-size: 20px; }
+.me-auth-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #EFECE4;
+  color: #292826;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.me-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.me-stat-box {
+  background: #FAF8F5;
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  cursor: pointer;
+}
+.me-stat-box strong { display: block; font-size: 15px; color: #292826; }
+.me-stat-box span { font-size: 11px; color: #7A7165; }
+.me-publish-btn {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: #292826;
+  color: #FAF8F5;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.me-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0;
+}
+.me-section-head h3 { margin: 0; font-size: 16px; }
 
 /* ===== 側邊欄 ===== */
 .sidebar-overlay {
@@ -222,8 +428,6 @@ body {
   padding: 0 10px;
 }
 .sidebar-hidden-section { border-bottom: 0; }
-
-/* 側邊欄成就預覽卡片與列表按鈕 */
 .points-preview-card {
   background: #EFECE4;
   padding: 12px 14px;
@@ -289,6 +493,8 @@ body {
   transition: .28s;
 }
 .record-panel.open { transform: translateX(0); }
+.record-panel.open ~ .sheet-backdrop,
+.sheet-backdrop.record-mode { z-index: 1375 !important; display: block !important; }
 .close-button {
   position: absolute;
   top: 14px;
@@ -424,16 +630,39 @@ body {
   border-radius: 6px;
   backdrop-filter: blur(4px);
 }
-.snap-empty {
-  width: 100%;
-  height: 100%;
+.snap-more-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.snap-add-box {
+  width: 100%;
+  height: 100%;
+  background: #e3f2fd;
+  color: #1565c0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.snap-empty-state {
+  padding: 26px 16px;
+  margin: 12px 0 16px;
+  border-radius: 14px;
+  background: #F4F1EA;
   text-align: center;
-  font-size: 12px;
   color: #7A7165;
-  line-height: 1.4;
 }
 .upload-snap-btn {
   width: 100%;
@@ -460,6 +689,7 @@ body {
   border-radius: 22px 22px 0 0;
   box-shadow: 0 -8px 30px rgba(45, 42, 36, 0.18);
   height: 62vh;
+  max-height: 62vh;
   transform: translateY(105%);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
@@ -489,8 +719,47 @@ body {
   cursor: pointer;
 }
 .spot-sheet-content { padding: 4px 20px 36px; overflow-y: auto; flex: 1; }
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 1150;
+  display: none;
+}
+.sheet-backdrop.open { display: block; }
 
-/* ===== 自訂清單與最近瀏覽樣式 ===== */
+/* ===== 底部卡片一鍵收藏、自訂清單與最近瀏覽 ===== */
+.spot-save-row { display: flex; gap: 8px; margin: 10px 0; }
+.btn-quick-save, .btn-toggle-cats {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #D5CFC4;
+  background: #FAF8F5;
+  color: #4A443B;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-quick-save.saved {
+  background: #292826;
+  color: #FAF8F5;
+  border-color: #292826;
+}
+.drawer-tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
+.drawer-tab {
+  flex: 1;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #DFD8CA;
+  background: #FAF8F5;
+  font-weight: 700;
+  cursor: pointer;
+}
+.drawer-tab.active {
+  background: #292826;
+  color: #fff;
+  border-color: #292826;
+}
 .save-cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 .cat-pill {
   padding: 5px 12px;
@@ -560,7 +829,7 @@ body {
   flex-shrink: 0;
 }
 
-/* ===== Modal、回收桶、成就通知 ===== */
+/* ===== Modal、光影模擬、回收桶、成就通知 ===== */
 .modal {
   position: fixed;
   z-index: 2000;
@@ -568,15 +837,33 @@ body {
   display: none;
   align-items: center;
   justify-content: center;
+  padding: 16px;
   background: rgba(18, 18, 17, .75);
 }
 .modal.open { display: flex; }
 .modal-card {
   position: relative;
-  width: min(460px, calc(100% - 32px));
+  width: min(460px, 100%);
   border-radius: 16px;
   padding: 22px;
   background: #fff;
+}
+#lightModal .light-card {
+  max-height: 84vh;
+  overflow-y: auto;
+  max-width: 420px;
+}
+#lightModal .light-stage img {
+  max-height: 46vh;
+  width: 100%;
+  object-fit: contain;
+  background: #1a1918;
+}
+#lightModal .close-button {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 10;
 }
 .hidden-item {
   display: grid;
@@ -669,6 +956,10 @@ body {
   .rail-btn span { font-size: 11px; font-weight: 500; }
   .rail-btn:hover { background: #EFECE4; }
 
+  .top-nav-wrap { left: 84px; }
+  .page-view { padding-left: 84px; }
+  .wall-masonry { columns: 4 220px; column-gap: 16px; }
+
   .spot-sheet {
     top: 0;
     bottom: 0;
@@ -676,7 +967,8 @@ body {
     right: auto;
     width: 390px;
     height: 100vh;
-    padding-top: 68px;
+    max-height: 100vh;
+    padding-top: 112px;
     border-radius: 0 16px 16px 0;
     box-shadow: 4px 0 24px rgba(45, 42, 36, 0.15);
     transform: translateX(-120%);
@@ -684,645 +976,14 @@ body {
   .spot-sheet.open { transform: translateX(0); }
   .sheet-handle { display: none; }
   .sheet-handle-bar { height: 44px; }
+  .sheet-backdrop { background: transparent; }
 
-  .search-wrap { left: 84px; width: 360px; }
-  /* 電腦版圖層切換按鈕往右避開左側快捷列 */
   .leaflet-bottom.leaflet-left { left: 84px !important; }
 }
 
 /* ===== 手機版微調 ===== */
 @media (max-width: 620px) {
-  .search-wrap { left: 8px; top: 8px; width: calc(100% - 16px); }
+  .top-nav-wrap { left: 8px; right: 8px; top: 8px; }
   .zoom-controls { right: 12px; bottom: 18px; }
   .achievement-toast { top: 10px; }
-}
-
-/* 點空白處收起卡片的背景遮罩 */
-.sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-  z-index: 1150;
-  display: none;
-}
-.sheet-backdrop.open { display: block; }
-@media (min-width: 768px) { .sheet-backdrop { background: transparent; } }
-
-/* Google Maps 風格「全部顯示」暗色遮罩與「新增相片」淺藍方塊 */
-.snap-more-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.52);
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.snap-add-box {
-  width: 100%;
-  height: 100%;
-  background: #e3f2fd;
-  color: #1565c0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.snap-empty-state {
-  padding: 26px 16px;
-  margin: 12px 0 16px;
-  border-radius: 14px;
-  background: #F4F1EA;
-  text-align: center;
-  color: #7A7165;
-}
-
-/* ===== 地圖 / 靈感牆切換鈕 ===== */
-.view-switcher {
-  display: inline-flex;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  border-radius: 999px;
-  box-shadow: 0 4px 14px rgba(41, 40, 38, 0.14);
-  pointer-events: auto;
-}
-.view-tab {
-  border: 0;
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  background: transparent;
-  color: #5C5346;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.view-tab.active {
-  background: #292826;
-  color: #FAF8F5;
-}
-
-/* ===== 靈感牆瀑布流頁面 ===== */
-.inspiration-wall {
-  position: fixed;
-  inset: 0;
-  z-index: 1050;
-  background: #FAF8F5;
-  overflow-y: auto;
-  padding: 118px 16px 96px;
-}
-.inspiration-wall[hidden] { display: none !important; }
-.wall-header {
-  max-width: 1100px;
-  margin: 0 auto 16px;
-}
-.wall-header h2 { margin: 0 0 4px; font-size: 20px; }
-.wall-header p { margin: 0; font-size: 13px; color: #7A7165; }
-.wall-masonry {
-  max-width: 1100px;
-  margin: 0 auto;
-  columns: 2 165px;
-  column-gap: 12px;
-}
-@media (min-width: 768px) {
-  .inspiration-wall { padding-left: 84px; }
-  .wall-masonry { columns: 4 220px; column-gap: 16px; }
-}
-.wall-card {
-  break-inside: avoid;
-  margin-bottom: 12px;
-  background: #fff;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 4px 14px rgba(41, 40, 38, 0.08);
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-.wall-card:hover { transform: translateY(-3px); }
-.wall-card img { width: 100%; display: block; object-fit: cover; }
-.wall-card-placeholder {
-  height: 140px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  background: linear-gradient(135deg, #EFECE4, #E2DCD0);
-}
-.wall-card-info { padding: 10px 12px; }
-.wall-card-info strong { display: block; font-size: 14px; margin-bottom: 4px; }
-.wall-card-meta { font-size: 11px; color: #7A7165; display: flex; justify-content: space-between; }
-
-/* 讓「紀錄街角」面板打開時，左側空白處也能點選關閉 */
-.record-panel.open ~ .sheet-backdrop,
-.sheet-backdrop.record-mode { z-index: 1375 !important; display: block !important; }
-
-/* 修正：照片光影模擬彈窗手機版高度限制，避免頂部 × 鈕被擠出螢幕 */
-#lightModal {
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 16px !important;
-}
-#lightModal .light-card {
-  position: relative;
-  max-height: 84vh;
-  overflow-y: auto;
-  width: 100%;
-  max-width: 420px;
-}
-#lightModal .light-stage img {
-  max-height: 46vh;
-  width: 100%;
-  object-fit: contain;
-  background: #1a1918;
-}
-#lightModal .close-button {
-  position: sticky;
-  top: 0;
-  float: right;
-  z-index: 10;
-}
-
-/* ===== 靈感牆 v2：純粹美照瀑布流（Pinterest × 醒圖風格） ===== */
-.inspiration-wall {
-  padding: 112px 12px 96px !important;
-  background: #FAF8F5 !important;
-}
-.wall-pills {
-  max-width: 1100px;
-  margin: 0 auto 14px;
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-.wall-pills::-webkit-scrollbar { display: none; }
-.wall-pill {
-  flex-shrink: 0;
-  border: 1px solid #E2DCD0;
-  background: #FFFFFF;
-  color: #5C5346;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.wall-pill.active {
-  background: #292826;
-  color: #FAF8F5;
-  border-color: #292826;
-}
-.wall-masonry {
-  columns: 2 155px !important;
-  column-gap: 10px !important;
-}
-@media (min-width: 768px) {
-  .wall-masonry { columns: 4 210px !important; column-gap: 14px !important; }
-}
-.wall-card {
-  margin-bottom: 10px !important;
-  border-radius: 14px !important;
-  box-shadow: 0 3px 12px rgba(41, 40, 38, 0.06) !important;
-  background: #FFFFFF;
-}
-.wall-media {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-}
-.wall-media img {
-  width: 100%;
-  height: auto;
-  max-height: 320px;
-  object-fit: cover;
-  display: block;
-}
-/* 浮在照片右下角的毛玻璃光影標籤（學醒圖） */
-.wall-float-tag {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(28, 27, 25, 0.58);
-  backdrop-filter: blur(6px);
-  color: #FAF8F5;
-  font-size: 11px;
-  font-weight: 600;
-}
-/* 無照片時的「台灣感性底片色卡」佔位（告別單調 Emoji） */
-.wall-palette-card {
-  padding: 18px 14px 16px;
-  min-height: 168px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: linear-gradient(155deg, #F5F1E8 0%, #EAE2D3 100%);
-}
-.wall-swatches {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 12px;
-}
-.wall-swatches span {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255,255,255,0.85);
-}
-.wall-quote {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #4A443B;
-  font-weight: 600;
-}
-.wall-add-hint {
-  margin-top: 12px;
-  font-size: 11px;
-  color: #8C6A49;
-  font-weight: 700;
-}
-/* 極簡卡片底部：只留 1 行感性標題 + 收藏愛心 */
-.wall-card-info {
-  padding: 8px 10px 10px !important;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.wall-card-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #292826;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wall-like-btn {
-  border: 0;
-  background: transparent;
-  color: #8C7F70;
-  font-size: 12px;
-  cursor: pointer;
-  padding: 2px 4px;
-  flex-shrink: 0;
-}
-
-/* ===== 靈感牆獨立愛心 + 地圖一鍵收藏 ===== */
-.wall-like-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: 0;
-  background: transparent;
-  color: #8C7F70;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 4px;
-  flex-shrink: 0;
-}
-.wall-like-btn.liked { color: #CE176F; }
-
-/* 地圖卡片：一鍵收藏 + 選填分類 */
-.spot-save-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-.btn-quick-save {
-  border: 1.5px solid #292826;
-  background: #FFFFFF;
-  color: #292826;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.btn-quick-save.saved {
-  background: #292826;
-  color: #FAF8F5;
-}
-.btn-toggle-cats {
-  border: 1px solid #DFD8CA;
-  background: #FAF8F5;
-  color: #5C5346;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.drawer-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0 14px;
-}
-.drawer-tab {
-  flex: 1;
-  padding: 8px;
-  border: 1px solid #E2DCD0;
-  background: #FAF8F5;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #5C5346;
-  cursor: pointer;
-}
-.drawer-tab.active {
-  background: #292826;
-  color: #FAF8F5;
-  border-color: #292826;
-}
-
-/* ===== 頂部三頁導覽列（地圖 / 瀑布 / 我的）＋ 條件顯示搜尋框 ===== */
-.top-nav-wrap {
-  position: fixed;
-  z-index: 1300;
-  top: 12px;
-  left: 14px;
-  right: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  pointer-events: none;
-}
-.view-switcher {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border-radius: 999px;
-  box-shadow: 0 5px 18px rgba(41, 40, 38, 0.16);
-  pointer-events: auto;
-}
-.view-tab {
-  border: 0;
-  border-radius: 999px;
-  padding: 7px 18px;
-  font-size: 13px;
-  font-weight: 700;
-  background: transparent;
-  color: #5C5346;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.view-tab.active {
-  background: #292826;
-  color: #FAF8F5;
-}
-.top-nav-wrap .search-box {
-  width: min(440px, 100%);
-  pointer-events: auto;
-}
-.search-box[hidden],
-.toolbar[hidden],
-.page-view[hidden] {
-  display: none !important;
-}
-
-/* ===== 瀑布分頁 & 我的分頁 ===== */
-.page-view {
-  position: fixed;
-  inset: 0;
-  z-index: 1050;
-  background: #FAF8F5;
-  overflow-y: auto;
-  padding: 68px 16px 88px;
-}
-@media (min-width: 768px) {
-  .page-view { padding-left: 84px; }
-}
-.wall-pills {
-  max-width: 1100px;
-  margin: 0 auto 14px;
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.wall-pill {
-  flex: none;
-  border: 1px solid #DFD8CA;
-  background: #fff;
-  color: #5C5346;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wall-pill.active {
-  background: #292826;
-  color: #fff;
-  border-color: #292826;
-}
-.wall-masonry {
-  max-width: 1100px;
-  margin: 0 auto;
-  columns: 2 165px;
-  column-gap: 12px;
-}
-@media (min-width: 768px) {
-  .wall-masonry { columns: 4 220px; column-gap: 16px; }
-}
-.wall-card {
-  break-inside: avoid;
-  margin-bottom: 12px;
-  background: #fff;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 4px 14px rgba(41, 40, 38, 0.08);
-  cursor: pointer;
-}
-.wall-media { position: relative; }
-.wall-media img { width: 100%; display: block; object-fit: cover; }
-.wall-float-tag {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: rgba(41, 40, 38, 0.78);
-  color: #fff;
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-.wall-card-info {
-  padding: 10px 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.wall-card-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #292826;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wall-like-btn {
-  border: 0;
-  background: #F4F1EA;
-  color: #5C5346;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  flex: none;
-}
-.wall-like-btn.liked {
-  background: #FCE7F3;
-  color: #DB2777;
-}
-.wall-empty-box {
-  max-width: 440px;
-  margin: 48px auto;
-  text-align: center;
-  padding: 28px 20px;
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 6px 20px rgba(41, 40, 38, 0.06);
-}
-
-/* ===== 「我的」分頁個人中心 ===== */
-.me-container {
-  max-width: 860px;
-  margin: 0 auto;
-}
-.me-profile-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 6px 20px rgba(41, 40, 38, 0.08);
-  margin-bottom: 20px;
-}
-.me-profile-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.me-avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 20px;
-}
-.me-auth-btn {
-  border: 0;
-  border-radius: 999px;
-  padding: 8px 16px;
-  background: #EFECE4;
-  color: #292826;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-}
-.me-stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.me-stat-box {
-  background: #FAF8F5;
-  border-radius: 12px;
-  padding: 10px 8px;
-  text-align: center;
-  cursor: pointer;
-}
-.me-stat-box strong {
-  display: block;
-  font-size: 15px;
-  color: #292826;
-}
-.me-stat-box span {
-  font-size: 11px;
-  color: #7A7165;
-}
-.me-publish-btn {
-  width: 100%;
-  height: 46px;
-  border: 0;
-  border-radius: 999px;
-  background: #292826;
-  color: #FAF8F5;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.me-section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 12px 0;
-}
-.me-section-head h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-/* 底部卡片一鍵收藏列 & 高度調整 */
-.spot-save-row {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0;
-}
-.btn-quick-save,
-.btn-toggle-cats {
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid #D5CFC4;
-  background: #FAF8F5;
-  color: #4A443B;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.btn-quick-save.saved {
-  background: #292826;
-  color: #FAF8F5;
-  border-color: #292826;
-}
-.drawer-tabs {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0 14px;
-}
-.drawer-tab {
-  flex: 1;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid #DFD8CA;
-  background: #FAF8F5;
-  font-weight: 700;
-  cursor: pointer;
-}
-.drawer-tab.active {
-  background: #292826;
-  color: #fff;
-  border-color: #292826;
-}
-.spot-sheet {
-  height: 62vh !important;
-  max-height: 62vh !important;
 }
