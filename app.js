@@ -848,12 +848,11 @@ function updateAccountUI(user) {
   const openBtn = document.getElementById('openLogin');
 
   if (user) {
-    const displayName = user.user_metadata?.nickname || user.email.split('@')[0];
+    const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.nickname || user.email?.split('@')[0] || '感性旅人';
     if (nameEl) nameEl.textContent = displayName;
-    if (subEl) subEl.textContent = user.email;
+    if (subEl) subEl.textContent = user.email || 'LINE 帳號已連線';
     if (avatarEl) avatarEl.textContent = displayName.charAt(0).toUpperCase();
     if (openBtn) openBtn.textContent = '登出帳號';
-    syncUserProfile(user);
   } else {
     if (nameEl) nameEl.textContent = '訪客探索模式';
     if (subEl) subEl.textContent = '免登入即可使用';
@@ -931,6 +930,20 @@ function initAuth() {
       if (data?.session?.user) updateAccountUI(data.session.user);
     });
   }
+
+  document.getElementById('btnLineLogin')?.addEventListener('click', async () => {
+  if (!sb) return;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'oidc',
+    options: {
+      redirectTo: window.location.origin + window.location.pathname
+    }
+  });
+  if (error) {
+    const msgEl = document.getElementById('authMsg');
+    if (msgEl) msgEl.textContent = 'LINE 登入啟動失敗：' + error.message;
+  }
+});
 }
 
 // 啟動初始化
