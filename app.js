@@ -934,7 +934,7 @@ function initAuth() {
   document.getElementById('btnLineLogin')?.addEventListener('click', async () => {
   if (!sb) return;
   const { error } = await sb.auth.signInWithOAuth({
-    provider: 'oidc',
+    provider: 'custom:line',
     options: {
       redirectTo: window.location.origin + window.location.pathname
     }
