@@ -1820,122 +1820,99 @@ window.switchMainView = function(mode) {
   }
 };
 
-// ===== 修復「＋ 去發布」按鈕與發布瀑布貼文彈窗 =====
-(function fixPublishPostFlow() {
-  // 1. 若 index.html 缺少發布貼文彈窗，自動建立並放在最頂層
-  let modal = document.getElementById('publishPostModal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'publishPostModal';
-    modal.className = 'modal';
-    modal.style.zIndex = '2200';
-    modal.innerHTML = `
-      <div class="modal-card" style="max-width:420px;width:92%;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;">✍️ 發布新貼文到「✨ 瀑布」</h3>
-          <button type="button" id="closePublishModal" style="border:0;background:none;font-size:20px;cursor:pointer;">✕</button>
-        </div>
-        <form id="publishWallForm" style="display:flex;flex-direction:column;gap:10px;">
-          <input type="file" id="wallPhotoFile" accept="image/*" required style="font-size:13px;">
-          <img id="wallPhotoPreview" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:10px;">
-          <input name="title" required placeholder="寫一個感性標題（例：下午四點的九重葛光影）" style="padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
-          <div style="display:flex;gap:8px;">
-            <select name="theme" style="flex:1;padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
-              <option value="flower">🌸 花牆穿搭</option>
-              <option value="daily">☀️ 午後光影</option>
-              <option value="street">🍜 台味日常</option>
-              <option value="night">🌙 藍調夜色</option>
-              <option value="partner">☕ 咖啡歇腳</option>
-            </select>
-            <input name="location" placeholder="拍攝地點（選填）" style="flex:1;padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
-          </div>
-          <textarea name="note" rows="2" placeholder="記錄當下的光線、穿搭或心情..." style="padding:10px;border-radius:10px;border:1px solid #D5CFC4;"></textarea>
-          <button type="submit" id="submitWallPostBtn" style="padding:11px;border:0;border-radius:999px;background:#CE176F;color:#fff;font-weight:700;cursor:pointer;">✨ 立即發布到瀑布牆</button>
-        </form>
-      </div>`;
-    document.body.appendChild(modal);
-  } else {
-    modal.style.zIndex = '2200';
-  }
-
-  // 2. 確保「＋ 去發布」按鈕可點擊（解除任何誤擋的透明遮罩）
+// ===== 直接接管現有「🍂 發布瀑布貼文」表單並寫入 Supabase =====
+(function bindExistingWallPublishForm() {
+  // 1. 找到畫面中既有的發布貼文彈窗與表單（相容所有舊版 ID）
+  const modal = document.getElementById('publishPostModal') || document.getElementById('wallPostModal');
+  const form = modal?.querySelector('form') || document.getElementById('publishWallForm');
   const openBtn = document.getElementById('openPublishPostBtn');
-  if (openBtn) {
+
+  if (openBtn && modal) {
     openBtn.style.position = 'relative';
     openBtn.style.zIndex = '10';
     openBtn.onclick = e => {
       e.preventDefault();
       e.stopPropagation();
       document.getElementById('sheetBackdrop')?.classList.remove('open', 'record-mode');
+      modal.style.zIndex = '2200';
       modal.classList.add('open');
       modal.style.display = 'flex';
     };
   }
 
-  // 3. 關閉彈窗與選圖預覽
-  document.getElementById('closePublishModal')?.addEventListener('click', () => {
-    modal.classList.remove('open');
-    modal.style.display = '';
-  });
+  if (!form) {
+    console.warn('找不到發布瀑布貼文表單');
+    return;
+  }
 
-  let compressedWallPhoto = '';
-  document.getElementById('wallPhotoFile')?.addEventListener('change', e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 900 / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        compressedWallPhoto = canvas.toDataURL('image/jpeg', 0.8);
-        const prev = document.getElementById('wallPhotoPreview');
-        if (prev) { prev.src = compressedWallPhoto; prev.style.display = 'block'; }
+  // 2. 將圖片檔案壓縮成 Base64 的小工具
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, 900 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
       };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
 
-// 4. 送出貼文（含完整錯誤診斷與自動容錯保底）
-  document.getElementById('publishWallForm')?.addEventListener('submit', async e => {
+  // 3. 強制攔截該表單的送出事件（防止網址變成 ?title=... 重整頁面）
+  form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!compressedWallPhoto) return alert('請先選擇一張照片！');
-    const submitBtn = document.getElementById('submitWallPostBtn');
+    e.stopImmediatePropagation();
+
+    const fileInput = form.querySelector('input[type="file"]');
+    const file = fileInput?.files?.[0];
+    if (!file) return alert('請先選擇一張街拍照片！');
+
+    const submitBtn = form.querySelector('button[type="submit"]') || form.querySelector('button:last-of-type');
+    const oldBtnText = submitBtn ? submitBtn.textContent : '';
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '上傳發布中...'; }
 
     try {
-      const fd = new FormData(e.currentTarget);
+      const compressed = await compressImageFile(file);
       const postId = 'post-' + Date.now();
 
-      // 嘗試上傳照片到 Supabase Storage，若失敗則自動退回壓縮圖保底
-      let photoUrl = compressedWallPhoto;
+      // 嘗試上傳照片到 Supabase Storage，失敗則自動退回壓縮圖
+      let photoUrl = compressed;
       if (typeof uploadPhotoToCloud === 'function') {
         try {
-          const uploaded = await uploadPhotoToCloud(compressedWallPhoto, postId);
+          const uploaded = await uploadPhotoToCloud(compressed, postId);
           if (uploaded && uploaded.startsWith('http')) photoUrl = uploaded;
-        } catch (upErr) {
-          console.warn('Storage 上傳改用壓縮圖保底：', upErr);
-        }
+        } catch {}
       }
+
+      // 自動讀取表單內的標題、主題、地點與筆記欄位
+      const titleInput = form.querySelector('[name="title"]') || form.querySelector('input[type="text"]');
+      const themeSelect = form.querySelector('[name="theme"]') || form.querySelector('select');
+      const locationInput = form.querySelector('[name="location"]') || form.querySelectorAll('input[type="text"]')[1];
+      const noteInput = form.querySelector('[name="note"]') || form.querySelector('textarea');
 
       const newPost = {
         id: postId,
         userId: currentUser?.id || 'guest-local',
         authorName: currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
-        title: (fd.get('title') || '').trim(),
-        theme: fd.get('theme') || 'daily',
-        location: (fd.get('location') || '').trim(),
-        note: (fd.get('note') || '').trim(),
+        title: (titleInput?.value || '').trim() || '街角光影',
+        theme: themeSelect?.value || 'daily',
+        location: (locationInput?.value || '').trim(),
+        note: (noteInput?.value || '').trim(),
         photo: photoUrl,
         likes: 0,
         createdAt: new Date().toISOString()
       };
 
-      // 寫入 Supabase wall_posts（捕捉並顯示真實錯誤原因）
+      // 寫入 Supabase wall_posts 資料表
       if (sb) {
         const { error } = await sb.from('wall_posts').insert({
           id: newPost.id,
@@ -1949,33 +1926,30 @@ window.switchMainView = function(mode) {
           likes: 0
         });
         if (error) {
-          alert('❌ 雲端資料庫寫入失敗：\n' + error.message + '\n（請截圖此訊息傳給 Gemini 立刻排除）');
+          alert('❌ Supabase 寫入失敗：\n' + error.message);
           return;
         }
       }
 
-      // 同步更新本機列表與畫面
+      // 同步更新本機資料與畫面
       if (typeof wallPosts !== 'undefined') {
         wallPosts.unshift(newPost);
-        try {
-          if (typeof saveWallPosts === 'function') saveWallPosts();
-        } catch {}
+        try { if (typeof saveWallPosts === 'function') saveWallPosts(); } catch {}
       }
 
-      e.currentTarget.reset();
-      compressedWallPhoto = '';
-      const prev = document.getElementById('wallPhotoPreview');
-      if (prev) prev.style.display = 'none';
-
-      modal.classList.remove('open');
-      modal.style.display = '';
+      form.reset();
+      if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = '';
+      }
       if (typeof updateMePageStats === 'function') updateMePageStats();
       if (typeof renderMeTabContent === 'function') renderMeTabContent();
-      alert('🎉 發布成功！已同步登上「✨ 瀑布」靈感牆！');
+      if (typeof renderInspirationWall === 'function') renderInspirationWall();
+      alert('🎉 發布成功！已同步登上「✨ 瀑布」靈感牆與雲端資料庫！');
     } catch (err) {
-      alert('❌ 程式執行發生錯誤：\n' + (err?.message || err));
+      alert('❌ 發布過程發生錯誤：\n' + (err?.message || err));
     } finally {
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✨ 立即發布到瀑布牆'; }
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = oldBtnText || '確認發布到瀑布'; }
     }
-  });
+  }, true); // 使用 capture 捕獲階段，優先於任何舊程式碼攔截
 })();
