@@ -1042,38 +1042,77 @@ initAuth();
 // ===== 地圖 ↔ 靈感牆切換與渲染 =====
 const THEME_ICON = { flower: '🌸', street: '🍜', night: '🌙', daily: '☀️', partner: '☕' };
 
+let currentWallTheme = 'all';
+
+const WALL_PALETTES = {
+  flower:  { colors: ['#CE176F', '#F4E8EE', '#4E6E58'], quote: '「老磚牆探出的九重葛，最適合米白與單寧。」' },
+  daily:   { colors: ['#D99B38', '#FAF3E3', '#6E655F'], quote: '「午後四點半的斜射光，把日常變成電影。」' },
+  street:  { colors: ['#D84A32', '#2E5A44', '#F2E6D0'], quote: '「紅塑膠椅與鐵皮招牌，最不刻意修飾的台味。」' },
+  night:   { colors: ['#1E2B58', '#F2B84B', '#8FA3C4'], quote: '「日落後二十分鐘，街燈剛亮起的藍調時刻。」' },
+  partner: { colors: ['#70472F', '#EDE4D8', '#A38B73'], quote: '「轉角老宅裡的一杯手沖，給散步留白。」' }
+};
+
 function renderInspirationWall() {
   const grid = document.getElementById('wallMasonry');
   if (!grid) return;
-  const list = filtered();
+
+  const baseList = typeof filtered === 'function' ? filtered() : visible();
+  const list = currentWallTheme === 'all'
+    ? baseList
+    : baseList.filter(s => s.theme === currentWallTheme);
+
   grid.innerHTML = list.map(s => {
-    const photo = getSnapPhotos(s)[0];
+    const photos = typeof getSnapPhotos === 'function' ? getSnapPhotos(s) : [];
+    const photo = photos[0];
+    const pal = WALL_PALETTES[s.theme] || WALL_PALETTES.daily;
+    const caption = s.note ? s.note.slice(0, 18) : s.name;
+    const timeTag = s.goldenTime ? `☀️ ${s.goldenTime}` : (THEME_ICON[s.theme] || '✨ 靈感');
+
     return `
       <article class="wall-card" data-wall-spot="${s.id}">
         ${photo
-          ? `<img src="${photo}" loading="lazy" alt="${s.name}">`
-          : `<div class="wall-card-placeholder">${THEME_ICON[s.theme] || '☀️'}</div>`}
+          ? `<div class="wall-media">
+               <img src="${photo}" loading="lazy" alt="${caption}">
+               <span class="wall-float-tag">${timeTag}</span>
+             </div>`
+          : `<div class="wall-palette-card">
+               <div>
+                 <div class="wall-swatches">${pal.colors.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+                 <div class="wall-quote">${s.note || pal.quote}</div>
+               </div>
+               <div class="wall-add-hint">＋ 點擊上傳你的同款光影</div>
+             </div>`}
         <div class="wall-card-info">
-          <strong>${s.name}</strong>
-          <div class="wall-card-meta">
-            <span>${s.city || s.country || '台灣街角'}</span>
-            <span>${s.goldenTime || ''}</span>
-          </div>
+          <span class="wall-card-title">${caption}</span>
+          <button type="button" class="wall-like-btn" aria-label="收藏靈感">♡</button>
         </div>
       </article>`;
   }).join('');
 
   grid.querySelectorAll('[data-wall-spot]').forEach(cardEl => {
-    cardEl.onclick = () => {
+    cardEl.onclick = e => {
+      if (e.target.closest('.wall-like-btn')) {
+        const btn = e.target.closest('.wall-like-btn');
+        btn.textContent = btn.textContent === '♡' ? '♥' : '♡';
+        btn.style.color = btn.textContent === '♥' ? '#CE176F' : '#8C7F70';
+        return;
+      }
       const target = visible().find(x => x.id === cardEl.dataset.wallSpot);
-      switchMainView('map');
       if (target) {
-        map.flyTo([target.lat, target.lng], 15, { duration: 0.8 });
         openSpotSheet(target);
       }
     };
   });
 }
+
+document.querySelectorAll('#wallPills .wall-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('#wallPills .wall-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    currentWallTheme = pill.dataset.wallTheme;
+    renderInspirationWall();
+  });
+});
 
 function switchMainView(mode) {
   const wall = document.getElementById('inspirationWall');
