@@ -825,3 +825,29 @@ body {
 /* 讓「紀錄街角」面板打開時，左側空白處也能點選關閉 */
 .record-panel.open ~ .sheet-backdrop,
 .sheet-backdrop.record-mode { z-index: 1375 !important; display: block !important; }
+
+/* 修正：照片光影模擬彈窗手機版高度限制，避免頂部 × 鈕被擠出螢幕 */
+#lightModal {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+}
+#lightModal .light-card {
+  position: relative;
+  max-height: 84vh;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 420px;
+}
+#lightModal .light-stage img {
+  max-height: 46vh;
+  width: 100%;
+  object-fit: contain;
+  background: #1a1918;
+}
+#lightModal .close-button {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 10;
+}
