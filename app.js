@@ -1633,3 +1633,189 @@ document.getElementById('sidebarPollBtn')?.addEventListener('click', openPollDra
 renderLeftRailLists();
 init();
 initAuth();
+
+// ===== 個人簽名與「👤 我的」小紅書 × Pinterest 主頁渲染 =====
+const BIO_KEY = 'sensibility-user-bio-v1';
+let currentMeTab = 'posts';
+
+function updateMePageStats() {
+  const myUid = currentUser?.id || 'guest-local';
+  const myPosts = (typeof wallPosts !== 'undefined' ? wallPosts : []).filter(p => p.userId === myUid);
+  const savedSet = new Set();
+  userLists.forEach(l => l.spotIds.forEach(id => savedSet.add(id)));
+
+  const displayName = currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '訪客探索模式';
+  document.getElementById('meName').textContent = displayName;
+  document.getElementById('meAvatar').textContent = currentUser ? displayName.charAt(0).toUpperCase() : '訪';
+  document.getElementById('meHandle').textContent = currentUser
+    ? `感性編號：${currentUser.id.slice(0, 8)} · 雲端已同步`
+    : '感性編號：未登入 · 點右上角登入同步';
+  document.getElementById('meAuthBtn').textContent = currentUser ? '登出' : '登入 / 註冊';
+
+  const savedBio = localStorage.getItem(BIO_KEY);
+  if (savedBio) document.getElementById('meBio').textContent = savedBio;
+
+  document.getElementById('mePostsCount').textContent = myPosts.length;
+  document.getElementById('meSavedCount').textContent = savedSet.size;
+  document.getElementById('meLikedCount').textContent = (typeof wallLikedIds !== 'undefined' ? wallLikedIds.length : 0);
+  document.getElementById('mePoints').textContent = `${progress.points || 0} Pts`;
+  document.getElementById('meLevel').textContent = levelFor(progress.points || 0);
+}
+
+function renderMeTabContent() {
+  const container = document.getElementById('meTabContent');
+  if (!container) return;
+  const myUid = currentUser?.id || 'guest-local';
+  const allPosts = typeof wallPosts !== 'undefined' ? wallPosts : [];
+  const allSpots = visible();
+
+  if (currentMeTab === 'posts') {
+    const mine = allPosts.filter(p => p.userId === myUid);
+    if (!mine.length) {
+      container.innerHTML = `<div class="wall-empty-box" style="margin:24px auto;">
+        <p style="font-size:13px;color:#7A7165;margin:0 0 12px;">還沒有發布過筆記，點擊上方「＋ 去發布」分享第一張街拍吧！</p>
+      </div>`;
+      return;
+    }
+    container.innerHTML = `<div class="wall-masonry">${mine.map(p => `
+      <article class="wall-card" data-my-post="${p.id}">
+        <div class="wall-media">
+          <img src="${p.photo}" loading="lazy" alt="${p.title}">
+          <span class="wall-float-tag">${p.location || '我的筆記'}</span>
+        </div>
+        <div class="wall-card-info">
+          <span class="wall-card-title">${p.title}</span>
+          <button type="button" class="wall-like-btn" data-del-post="${p.id}" title="刪除">🗑️</button>
+        </div>
+      </article>`).join('')}</div>`;
+
+    container.querySelectorAll('[data-my-post]').forEach(el => {
+      el.onclick = e => {
+        const del = e.target.closest('[data-del-post]');
+        if (del) {
+          if (confirm('確定刪除這篇筆記？')) {
+            wallPosts = wallPosts.filter(x => x.id !== del.dataset.delPost);
+            saveWallPosts();
+            renderMeTabContent();
+          }
+          return;
+        }
+        const post = allPosts.find(x => x.id === el.dataset.myPost);
+        if (post && typeof openWallPostDetail === 'function') openWallPostDetail(post);
+      };
+    });
+  } else if (currentMeTab === 'boards') {
+    // Pinterest 風格圖版方格
+    container.innerHTML = `
+      <button class="new-list-btn" id="meNewBoardBtn" type="button" style="margin-top:0;">＋ 新增收藏圖版</button>
+      <div class="pinterest-boards-grid">
+        ${userLists.map(l => {
+          const spots = l.spotIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
+          const imgs = spots.map(s => getSnapPhotos(s)[0]).filter(Boolean);
+          return `
+            <div class="pin-board-card" data-open-board="${l.id}">
+              <div class="pin-board-collage">
+                ${imgs[0] ? `<img src="${imgs[0]}">` : `<div style="display:grid;place-items:center;font-size:28px;">${l.icon}</div>`}
+                <div class="pin-board-right">
+                  ${imgs[1] ? `<img src="${imgs[1]}">` : `<div style="background:#E6DFD3;"></div>`}
+                  ${imgs[2] ? `<img src="${imgs[2]}">` : `<div style="background:#DDD6C8;"></div>`}
+                </div>
+              </div>
+              <div class="pin-board-info">
+                <strong>${l.icon} ${l.name}</strong>
+                <span>${spots.length} 個地點</span>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+
+    container.querySelector('#meNewBoardBtn')?.addEventListener('click', () => {
+      createNewList();
+      renderMeTabContent();
+    });
+    container.querySelectorAll('[data-open-board]').forEach(card => {
+      card.onclick = () => openSingleListDrawer(card.dataset.openBoard);
+    });
+  } else if (currentMeTab === 'likes') {
+    const likedList = allPosts.filter(p => (typeof wallLikedIds !== 'undefined' ? wallLikedIds : []).includes(p.id));
+    if (!likedList.length) {
+      container.innerHTML = `<p style="text-align:center;color:#7A7165;font-size:13px;padding:28px 0;">還沒有按讚過的瀑布貼文，去「✨ 瀑布」探索靈感吧！</p>`;
+      return;
+    }
+    container.innerHTML = `<div class="wall-masonry">${likedList.map(p => `
+      <article class="wall-card" data-liked-post="${p.id}">
+        <div class="wall-media"><img src="${p.photo}" loading="lazy"></div>
+        <div class="wall-card-info"><span class="wall-card-title">${p.title}</span><span style="color:#CE176F;">♥</span></div>
+      </article>`).join('')}</div>`;
+    container.querySelectorAll('[data-liked-post]').forEach(el => {
+      el.onclick = () => {
+        const post = allPosts.find(x => x.id === el.dataset.likedPost);
+        if (post && typeof openWallPostDetail === 'function') openWallPostDetail(post);
+      };
+    });
+  }
+}
+
+// 綁定「👤 我的」頁面所有互動按鈕
+document.getElementById('meMenuBtn')?.addEventListener('click', openSidebar);
+document.getElementById('meEditBioBtn')?.addEventListener('click', () => {
+  const cur = document.getElementById('meBio').textContent;
+  const next = prompt('編輯你的感性個性簽名：', cur);
+  if (next !== null && next.trim()) {
+    localStorage.setItem(BIO_KEY, next.trim());
+    document.getElementById('meBio').textContent = next.trim();
+  }
+});
+document.getElementById('meRecentCard')?.addEventListener('click', openRecentDrawer);
+document.getElementById('mePollCard')?.addEventListener('click', openPollDrawer);
+document.getElementById('meBlindboxCard')?.addEventListener('click', () => openBlindboxDrawer());
+document.getElementById('mePointsBox')?.addEventListener('click', openAchievementsDrawer);
+
+document.querySelectorAll('#meSubTabs .me-sub-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#meSubTabs .me-sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMeTab = btn.dataset.meTab;
+    renderMeTabContent();
+  });
+});
+
+document.querySelectorAll('[data-me-tab-jump]').forEach(item => {
+  item.addEventListener('click', () => {
+    const targetTab = item.dataset.meTabJump;
+    document.querySelector(`#meSubTabs .me-sub-tab[data-me-tab="${targetTab}"]`)?.click();
+  });
+});
+
+// 覆寫三頁切換函式：確保搜尋框 (#mapSearchWrap) 僅在「🗺️ 地圖」顯示
+window.switchMainView = function(mode) {
+  const wall = document.getElementById('inspirationWall');
+  const me = document.getElementById('mePage');
+  const searchWrap = document.getElementById('mapSearchWrap');
+  const toolbar = document.getElementById('bottomToolbar');
+
+  document.querySelectorAll('#viewSwitcher .view-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === mode);
+  });
+
+  if (mode === 'map') {
+    searchWrap?.removeAttribute('hidden');
+    toolbar?.removeAttribute('hidden');
+    wall?.setAttribute('hidden', '');
+    me?.setAttribute('hidden', '');
+    setTimeout(() => map.invalidateSize(), 100);
+  } else if (mode === 'wall') {
+    searchWrap?.setAttribute('hidden', '');
+    toolbar?.setAttribute('hidden', '');
+    me?.setAttribute('hidden', '');
+    if (typeof renderInspirationWall === 'function') renderInspirationWall();
+    wall?.removeAttribute('hidden');
+  } else if (mode === 'me') {
+    searchWrap?.setAttribute('hidden', '');
+    toolbar?.setAttribute('hidden', '');
+    wall?.setAttribute('hidden', '');
+    updateMePageStats();
+    renderMeTabContent();
+    me?.removeAttribute('hidden');
+  }
+};
