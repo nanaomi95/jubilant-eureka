@@ -1900,61 +1900,82 @@ window.switchMainView = function(mode) {
     reader.readAsDataURL(file);
   });
 
-  // 4. 送出貼文（同步寫入 Supabase wall_posts 與本機列表）
+// 4. 送出貼文（含完整錯誤診斷與自動容錯保底）
   document.getElementById('publishWallForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     if (!compressedWallPhoto) return alert('請先選擇一張照片！');
     const submitBtn = document.getElementById('submitWallPostBtn');
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '上傳發布中...'; }
 
-    const fd = new FormData(e.currentTarget);
-    const postId = 'post-' + Date.now();
-    const photoUrl = (typeof uploadPhotoToCloud === 'function')
-      ? await uploadPhotoToCloud(compressedWallPhoto, postId)
-      : compressedWallPhoto;
+    try {
+      const fd = new FormData(e.currentTarget);
+      const postId = 'post-' + Date.now();
 
-    const newPost = {
-      id: postId,
-      userId: currentUser?.id || 'guest-local',
-      authorName: currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
-      title: fd.get('title').trim(),
-      theme: fd.get('theme') || 'daily',
-      location: fd.get('location').trim(),
-      note: fd.get('note').trim(),
-      photo: photoUrl,
-      likes: 0,
-      createdAt: new Date().toISOString()
-    };
+      // 嘗試上傳照片到 Supabase Storage，若失敗則自動退回壓縮圖保底
+      let photoUrl = compressedWallPhoto;
+      if (typeof uploadPhotoToCloud === 'function') {
+        try {
+          const uploaded = await uploadPhotoToCloud(compressedWallPhoto, postId);
+          if (uploaded && uploaded.startsWith('http')) photoUrl = uploaded;
+        } catch (upErr) {
+          console.warn('Storage 上傳改用壓縮圖保底：', upErr);
+        }
+      }
 
-    if (sb) {
-      await sb.from('wall_posts').insert({
-        id: newPost.id,
-        user_id: currentUser?.id || null,
-        author_name: newPost.authorName,
-        title: newPost.title,
-        theme: newPost.theme,
-        location: newPost.location,
-        note: newPost.note,
-        photo: newPost.photo,
-        likes: 0
-      });
+      const newPost = {
+        id: postId,
+        userId: currentUser?.id || 'guest-local',
+        authorName: currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
+        title: (fd.get('title') || '').trim(),
+        theme: fd.get('theme') || 'daily',
+        location: (fd.get('location') || '').trim(),
+        note: (fd.get('note') || '').trim(),
+        photo: photoUrl,
+        likes: 0,
+        createdAt: new Date().toISOString()
+      };
+
+      // 寫入 Supabase wall_posts（捕捉並顯示真實錯誤原因）
+      if (sb) {
+        const { error } = await sb.from('wall_posts').insert({
+          id: newPost.id,
+          user_id: currentUser?.id || null,
+          author_name: newPost.authorName,
+          title: newPost.title,
+          theme: newPost.theme,
+          location: newPost.location,
+          note: newPost.note,
+          photo: newPost.photo,
+          likes: 0
+        });
+        if (error) {
+          alert('❌ 雲端資料庫寫入失敗：\n' + error.message + '\n（請截圖此訊息傳給 Gemini 立刻排除）');
+          return;
+        }
+      }
+
+      // 同步更新本機列表與畫面
+      if (typeof wallPosts !== 'undefined') {
+        wallPosts.unshift(newPost);
+        try {
+          if (typeof saveWallPosts === 'function') saveWallPosts();
+        } catch {}
+      }
+
+      e.currentTarget.reset();
+      compressedWallPhoto = '';
+      const prev = document.getElementById('wallPhotoPreview');
+      if (prev) prev.style.display = 'none';
+
+      modal.classList.remove('open');
+      modal.style.display = '';
+      if (typeof updateMePageStats === 'function') updateMePageStats();
+      if (typeof renderMeTabContent === 'function') renderMeTabContent();
+      alert('🎉 發布成功！已同步登上「✨ 瀑布」靈感牆！');
+    } catch (err) {
+      alert('❌ 程式執行發生錯誤：\n' + (err?.message || err));
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✨ 立即發布到瀑布牆'; }
     }
-
-    if (typeof wallPosts !== 'undefined') {
-      wallPosts.unshift(newPost);
-      if (typeof saveWallPosts === 'function') saveWallPosts();
-    }
-
-    e.currentTarget.reset();
-    compressedWallPhoto = '';
-    const prev = document.getElementById('wallPhotoPreview');
-    if (prev) prev.style.display = 'none';
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✨ 立即發布到瀑布牆'; }
-
-    modal.classList.remove('open');
-    modal.style.display = '';
-    if (typeof updateMePageStats === 'function') updateMePageStats();
-    if (typeof renderMeTabContent === 'function') renderMeTabContent();
-    alert('🎉 發布成功！已同步登上「✨ 瀑布」靈感牆！');
   });
 })();
