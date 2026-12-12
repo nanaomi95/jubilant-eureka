@@ -185,4 +185,151 @@
   <!-- 登入 / 註冊彈窗 -->
   <div class="modal" id="loginModal">
     <div class="modal-card login-card">
-      <button class="close-button" id
+      <button class="close-button" id="closeLogin" type="button">×</button>
+      <h2>探索全球感性街角</h2>
+      <p style="font-size:13px; color:#777; margin-bottom:12px;">登入後可發布瀑布貼文、跨裝置同步清單與累積點數。</p>
+      <input id="authNickname" class="nickname-input" placeholder="你的暱稱（首次註冊時顯示用）" style="margin-bottom:8px;">
+      <input id="authEmail" type="email" class="nickname-input" placeholder="電子信箱 Email" style="margin-bottom:8px;">
+      <input id="authPassword" type="password" class="nickname-input" placeholder="密碼（至少 6 碼）" style="margin-bottom:12px;">
+      <div id="authMsg" style="font-size:12px; color:#ce176f; margin-bottom:10px; min-height:16px;"></div>
+      <div class="modal-actions" style="margin-bottom:8px;">
+        <button id="btnSignUp" class="modal-cancel" type="button" style="background:#eee2cf; font-weight:700;">註冊新帳號</button>
+        <button id="btnSignIn" class="modal-confirm" type="button" style="background:#292826; color:#fff; font-weight:700;">立即登入</button>
+      </div>
+      <button id="guestLogin" type="button" style="width:100%; height:38px; border:0; border-radius:999px; background:transparent; color:#777; font-size:12px; cursor:pointer;">先以訪客身分逛逛 ›</button>
+    </div>
+  </div>
+
+  <!-- 照片光影模擬彈窗 -->
+  <div class="modal" id="lightModal">
+    <div class="modal-card light-card">
+      <button class="close-button" id="closeLight" type="button">×</button>
+      <h2>☀️ 照片光影模擬</h2>
+      <div class="light-stage" style="position:relative;overflow:hidden;border-radius:12px;margin:10px 0;">
+        <img id="modalPhoto" src="" alt="街角光影預覽" style="width:100%;display:block;">
+        <div id="lightOverlay" style="position:absolute;inset:0;pointer-events:none;transition:background .2s;"></div>
+        <div id="shadowLayer" style="position:absolute;inset:0;pointer-events:none;transition:all .2s;"></div>
+      </div>
+      <div id="modalAngles" style="font-size:12px;color:#7A7165;margin-bottom:8px;">方位角：0° 仰角：0°</div>
+      <label style="display:block;margin-bottom:8px;">日期：<input id="modalDate" type="date"></label>
+      <label style="display:block;">時間：<span id="modalTimeValue">16:30</span>
+        <input id="modalTime" type="range" min="300" max="1260" step="15" value="990" style="width:100%;">
+      </label>
+    </div>
+  </div>
+
+  <!-- 外部導航安全確認彈窗 -->
+  <div class="modal" id="navigationModal">
+    <div class="modal-card">
+      <h2>前往 Google 地圖導航</h2>
+      <p>即將開啟外部地圖導航，走在巷弄拍照時請留意往來車輛與行人安全。</p>
+      <div class="modal-actions">
+        <button id="navigationCancel" class="modal-cancel" type="button">取消</button>
+        <button id="navigationConfirm" class="modal-confirm" type="button">確認前往</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已隱藏地點回收桶彈窗 -->
+  <div class="modal" id="hiddenModal">
+    <div class="modal-card">
+      <button class="close-button" id="closeHidden" type="button">×</button>
+      <h2>已隱藏地點</h2>
+      <div id="hiddenList" style="max-height:260px;overflow-y:auto;margin:12px 0;"></div>
+      <div class="modal-actions">
+        <button id="clearHidden" class="modal-cancel" type="button">清空回收桶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大藍閃蝶盲盒機位彈窗 -->
+  <div class="modal" id="blindboxModal">
+    <div class="modal-card" style="background:linear-gradient(160deg,#0F172A,#1E3A8A);color:#fff;text-align:center;">
+      <button class="close-button" id="closeBlindbox" type="button" style="color:#fff;">×</button>
+      <div style="font-size:38px;margin-bottom:4px;">🦋</div>
+      <h2 style="margin:0 0 6px;">大藍閃蝶 · 光影盲盒</h2>
+      <p style="font-size:13px;color:#BFDBFE;margin-bottom:14px;">抽出一個被錯過的感性街角，並算好它的黃金光影時刻</p>
+      <div id="blindboxResult" style="background:rgba(255,255,255,0.12);border-radius:14px;padding:16px;margin-bottom:14px;"></div>
+      <div class="modal-actions">
+        <button id="rerollBlindbox" type="button" style="background:rgba(255,255,255,0.2);color:#fff;font-weight:700;">🎲 再抽一次</button>
+        <button id="goBlindboxSpot" type="button" style="background:#38BDF8;color:#0F172A;font-weight:800;">飛往這個街角 ✈️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 探索側邊欄（地圖篩選與工具） -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="explore-sidebar" id="exploreSidebar">
+    <button class="sidebar-close" id="sidebarClose" type="button">×</button>
+    <section class="sidebar-section">
+      <div class="account-status">
+        <span class="account-avatar">訪</span>
+        <div>
+          <strong id="accountName">訪客探索模式</strong>
+          <div class="account-subtitle">免登入即可瀏覽地圖與瀑布</div>
+        </div>
+      </div>
+      <button id="openLogin" class="account-button" type="button">登入 / 註冊</button>
+    </section>
+
+    <section class="sidebar-section">
+      <h3>自由條件篩選</h3>
+      <label>主題篩選
+        <select id="themeFilter">
+          <option value="all">全部主題</option>
+          <option value="flower">🌸 花朵</option>
+          <option value="street">🍜 台味路邊攤</option>
+          <option value="night">🌙 夜景</option>
+          <option value="daily">☀️ 日常光影</option>
+          <option value="partner">☕ 特約小店</option>
+        </select>
+      </label>
+      <label>季節篩選
+        <select id="seasonFilter">
+          <option value="all">全部季節</option>
+          <option value="春季">春季</option>
+          <option value="夏季">夏季</option>
+          <option value="秋季">秋季</option>
+          <option value="冬季">冬季</option>
+        </select>
+      </label>
+      <button id="resetFilters" class="reset-filter-button" type="button">重設條件</button>
+    </section>
+
+    <section class="sidebar-section">
+      <div class="points-preview-card" id="openFullAchievements">
+        <div>
+          <span class="preview-label">感性點數與徽章</span>
+          <strong id="pointsValue">🔒 登入解鎖</strong> · <span id="levelTitle">訪客模式</span>
+        </div>
+        <span class="preview-arrow">查看全部 ›</span>
+      </div>
+    </section>
+
+    <section class="sidebar-section">
+      <button class="rail-list-item" id="sidebarSavedBtn" type="button">🔖 已儲存的感性清單</button>
+      <button class="rail-list-item" id="sidebarRecentBtn" type="button">🕒 最近瀏覽的街角</button>
+      <button class="rail-list-item" id="openWishBtn" type="button">📮 許願新街角 / 靈感公投</button>
+    </section>
+
+    <section class="sidebar-section sidebar-hidden-section">
+      <button id="sidebarHiddenButton" class="sidebar-hidden-button" type="button">已隱藏地點 (0)</button>
+    </section>
+  </aside>
+
+  <!-- 成就解鎖通知 -->
+  <div class="achievement-toast" id="achievementToast">
+    <div class="toast-icon">🏅</div>
+    <div>
+      <strong id="toastTitle">成就解鎖</strong>
+      <div id="toastText"></div>
+    </div>
+  </div>
+
+  <input type="file" id="snapUploadInput" accept="image/*" hidden>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1.9.4"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
+  <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
+</body>
+</html>
