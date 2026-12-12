@@ -10,42 +10,119 @@
 </head>
 
 <body>
-  <div class="search-wrap">
+  <!-- 畫面最上方：三頁導覽列（地圖 / 瀑布 / 我的）＋ 僅在地圖分頁顯示的搜尋地名框 -->
+  <header class="top-nav-wrap">
+    <nav class="view-switcher" id="viewSwitcher">
+      <button type="button" class="view-tab active" data-view="map">🗺️ 地圖</button>
+      <button type="button" class="view-tab" data-view="wall">✨ 瀑布</button>
+      <button type="button" class="view-tab" data-view="me">👤 我的</button>
+    </nav>
+
     <form class="search-box" id="placeSearchForm">
-      <button id="menuButton" class="menu-button" type="button">☰</button>
+      <button id="menuButton" class="menu-button" type="button" title="篩選與工具">☰</button>
       <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
       <button class="search-submit" type="submit" aria-label="搜尋">⌕</button>
     </form>
-    <div class="view-switcher" id="viewSwitcher">
-  <button type="button" class="view-tab active" data-view="map">🗺️ 探索地圖</button>
-  <button type="button" class="view-tab" data-view="wall">✨ 靈感牆</button>
-</div>
-  </div>
+  </header>
 
   <!-- 電腦版左側極簡快捷列 -->
   <nav class="left-rail" id="leftRail">
-    <button class="rail-btn" id="railMenuBtn" type="button" title="主選單">☰</button>
+    <button class="rail-btn" id="railMenuBtn" type="button" title="篩選與工具">☰</button>
     <button class="rail-btn" id="railSavedBtn" type="button" title="已儲存">🔖<span>已儲存</span></button>
     <button class="rail-btn" id="railRecentBtn" type="button" title="最近瀏覽">🕒<span>最近</span></button>
     <div id="railCustomLists" style="display:flex;flex-direction:column;gap:12px;width:100%;align-items:center;"></div>
   </nav>
 
+  <!-- 分頁一：探索地圖 -->
   <div id="map"></div>
-  <section class="inspiration-wall" id="inspirationWall" hidden>
-  <div class="wall-pills" id="wallPills">
-    <button type="button" class="wall-pill active" data-wall-theme="all">✨ 全部靈感</button>
-    <button type="button" class="wall-pill" data-wall-theme="flower">🌸 花牆穿搭</button>
-    <button type="button" class="wall-pill" data-wall-theme="daily">☀️ 午後光影</button>
-    <button type="button" class="wall-pill" data-wall-theme="street">🍜 台味日常</button>
-    <button type="button" class="wall-pill" data-wall-theme="night">🌙 藍調夜色</button>
-    <button type="button" class="wall-pill" data-wall-theme="partner">☕ 咖啡歇腳</button>
+
+  <!-- 分頁二：瀑布（靈感貼文集合，由「我的」發布後匯聚於此） -->
+  <section class="page-view inspiration-wall" id="inspirationWall" hidden>
+    <div class="wall-pills" id="wallPills">
+      <button type="button" class="wall-pill active" data-wall-theme="all">✨ 全部貼文</button>
+      <button type="button" class="wall-pill" data-wall-theme="flower">🌸 花牆穿搭</button>
+      <button type="button" class="wall-pill" data-wall-theme="daily">☀️ 午後光影</button>
+      <button type="button" class="wall-pill" data-wall-theme="street">🍜 台味日常</button>
+      <button type="button" class="wall-pill" data-wall-theme="night">🌙 藍調夜色</button>
+      <button type="button" class="wall-pill" data-wall-theme="partner">☕ 咖啡歇腳</button>
+    </div>
+    <div class="wall-masonry" id="wallMasonry"></div>
+  </section>
+
+  <!-- 分頁三：我的（個人主頁、發布瀑布貼文、收藏與點數） -->
+  <section class="page-view me-page" id="mePage" hidden>
+    <div class="me-container">
+      <div class="me-profile-card">
+        <div class="me-profile-top">
+          <span class="account-avatar me-avatar" id="meAvatar">訪</span>
+          <div style="flex:1;">
+            <strong id="meName" style="font-size:18px;display:block;">訪客探索模式</strong>
+            <div class="account-subtitle" id="meSub">登入後可發布瀑布貼文與跨裝置同步</div>
+          </div>
+          <button id="meAuthBtn" class="me-auth-btn" type="button">登入 / 註冊</button>
+        </div>
+
+        <div class="me-stats-row">
+          <div class="me-stat-box" id="meAchievementsBtn">
+            <strong id="mePoints">🔒 未解鎖</strong>
+            <span id="meLevel">登入累積點數</span>
+          </div>
+          <div class="me-stat-box" id="meSavedMapBtn">
+            <strong id="meSavedCount">0</strong>
+            <span>🗺️ 收藏地圖街角</span>
+          </div>
+          <div class="me-stat-box" id="meLikedWallBtn">
+            <strong id="meLikedCount">0</strong>
+            <span>♥ 喜歡瀑布貼文</span>
+          </div>
+        </div>
+
+        <button type="button" class="me-publish-btn" id="openPublishPostBtn">
+          ✍️ 發布新貼文到「✨ 瀑布」
+        </button>
+      </div>
+
+      <div class="me-section-head">
+        <h3>📸 我發布的瀑布貼文</h3>
+      </div>
+      <div class="wall-masonry" id="myPostsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 發布瀑布貼文彈窗 -->
+  <div class="modal" id="publishPostModal">
+    <div class="modal-card" style="max-width:460px;">
+      <button class="close-button" id="closePublishPost" type="button">×</button>
+      <h2 style="margin:0 0 6px;">✍️ 發布瀑布貼文</h2>
+      <p style="font-size:12px;color:#7A7165;margin:0 0 12px;">分享你的街角照片、光影時刻或穿搭筆記，發布後會出現在「✨ 瀑布」集合頁！</p>
+      <form id="publishPostForm" style="display:flex;flex-direction:column;gap:10px;">
+        <label style="font-size:13px;font-weight:700;">選擇街拍照片（必填）
+          <input id="postPhotoInput" type="file" accept="image/*" required style="margin-top:4px;width:100%;">
+        </label>
+        <input name="title" required placeholder="一句感性標題（例：午後四點半的紅磚九重葛）" style="padding:10px;border:1px solid #D5CFC4;border-radius:10px;">
+        <select name="theme" style="padding:10px;border:1px solid #D5CFC4;border-radius:10px;background:#fff;">
+          <option value="daily">☀️ 午後光影</option>
+          <option value="flower">🌸 花牆穿搭</option>
+          <option value="street">🍜 台味日常</option>
+          <option value="night">🌙 藍調夜色</option>
+          <option value="partner">☕ 咖啡歇腳</option>
+        </select>
+        <input name="location" placeholder="拍攝地點或城市（選填，例：台中審計新村）" style="padding:10px;border:1px solid #D5CFC4;border-radius:10px;">
+        <textarea name="note" rows="3" placeholder="寫下當時的光線、穿搭或心情..." style="padding:10px;border:1px solid #D5CFC4;border-radius:10px;"></textarea>
+        <button type="submit" class="submit-button">確認發布到瀑布</button>
+      </form>
+    </div>
   </div>
-  <div class="wall-masonry" id="wallMasonry"></div>
-</section>
 
   <!-- 底部滑出式感性大卡片 (Bottom Sheet) -->
-<div class="sheet-backdrop" id="sheetBackdrop"></div>
-<div class="modal" id="galleryModal"><div class="modal-card" style="max-width:560px;max-height:85vh;overflow-y:auto;"><button class="close-button" id="closeGallery" type="button">×</button><h2 id="galleryTitle" style="margin:0 0 12px;">全部街拍相簿</h2><div id="galleryGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div></div></div>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="modal" id="galleryModal">
+    <div class="modal-card" style="max-width:560px;max-height:85vh;overflow-y:auto;">
+      <button class="close-button" id="closeGallery" type="button">×</button>
+      <h2 id="galleryTitle" style="margin:0 0 12px;">全部街拍相簿</h2>
+      <div id="galleryGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+    </div>
+  </div>
   <div class="spot-sheet" id="spotSheet">
     <div class="sheet-handle-bar" id="sheetHandle">
       <div class="sheet-handle"></div>
@@ -54,9 +131,10 @@
     <div class="spot-sheet-content" id="spotSheetContent"></div>
   </div>
 
+  <!-- 地圖底部工具列 -->
   <div class="toolbar" id="bottomToolbar">
-    <button id="blindboxBtn" class="record-button" type="button" style="background:#1A56DB;color:#fff;">🦋 今日盲盒</button>
-    <button id="recordButton" class="record-button">＋ 紀錄街角</button>
+    <button id="blindboxBtn" class="record-button" type="button" style="background:#1A56DB;color:#fff;">🔒 登入抽盲盒</button>
+    <button id="recordButton" class="record-button">🔒 登入紀錄街角</button>
     <div class="zoom-controls">
       <button id="locateButton" class="zoom-button locate-button" aria-label="我的現在位置">🎯</button>
       <button id="zoomInButton" class="zoom-button" aria-label="放大">＋</button>
@@ -66,7 +144,7 @@
 
   <div class="selection-banner" id="selectionBanner">請直接點擊地圖上的街角位置，或輸入地名搜尋</div>
 
-  <!-- 新增街角側邊面板 -->
+  <!-- 新增地圖街角側邊面板 -->
   <aside class="record-panel" id="recordPanel">
     <button class="close-button" id="closeRecord" type="button">×</button>
     <h2>紀錄街角</h2>
@@ -104,142 +182,7 @@
     </form>
   </aside>
 
-  <!-- Supabase 全球帳號登入 / 註冊彈窗 -->
+  <!-- 登入 / 註冊彈窗 -->
   <div class="modal" id="loginModal">
     <div class="modal-card login-card">
-      <button class="close-button" id="closeLogin">×</button>
-      <h2>探索全球感性街角</h2>
-      <p style="font-size:13px; color:#777; margin-bottom:12px;">登入後可跨裝置同步清單、點數與全球評論。</p>
-      <input id="authNickname" class="nickname-input" placeholder="你的暱稱（首次註冊時顯示用）" style="margin-bottom:8px;">
-      <input id="authEmail" type="email" class="nickname-input" placeholder="電子信箱 Email" style="margin-bottom:8px;">
-      <input id="authPassword" type="password" class="nickname-input" placeholder="密碼（至少 6 碼）" style="margin-bottom:12px;">
-      <div id="authMsg" style="font-size:12px; color:#ce176f; margin-bottom:10px; min-height:16px;"></div>
-      <div class="modal-actions" style="margin-bottom:8px;">
-        <button id="btnSignUp" class="modal-cancel" type="button" style="background:#eee2cf; font-weight:700;">註冊新帳號</button>
-        <button id="btnSignIn" class="modal-confirm" type="button" style="background:#292826; color:#fff; font-weight:700;">立即登入</button>
-      </div>
-      <button id="btnLineLogin" type="button" style="width:100%; height:42px; margin-bottom:8px; border:0; border-radius:999px; background:#06C755; color:#fff; font-weight:700; cursor:pointer;">
-  使用 LINE 帳號一鍵登入
-</button>
-      <button id="guestLogin" type="button" style="width:100%; height:38px; border:0; border-radius:999px; background:transparent; color:#777; font-size:12px; cursor:pointer;">先以訪客身分逛逛 ›</button>
-    </div>
-  </div>
-
-  <!-- 照片光影模擬彈窗 -->
-  <div class="modal" id="lightModal">
-    <div class="modal-card light-card">
-      <button class="close-button" id="closeLight">×</button>
-      <h2>☀️ 照片光影模擬</h2>
-      <div class="light-stage" style="position:relative;overflow:hidden;border-radius:12px;margin:10px 0;">
-        <img id="modalPhoto" src="" alt="街角光影預覽" style="width:100%;display:block;">
-        <div id="lightOverlay" style="position:absolute;inset:0;pointer-events:none;transition:background .2s;"></div>
-        <div id="shadowLayer" style="position:absolute;inset:0;pointer-events:none;transition:all .2s;"></div>
-      </div>
-      <div id="modalAngles" style="font-size:12px;color:#7A7165;margin-bottom:8px;">方位角：0°　仰角：0°</div>
-      <label style="display:block;margin-bottom:8px;">日期：<input id="modalDate" type="date"></label>
-      <label style="display:block;">時間：<span id="modalTimeValue">16:30</span>
-        <input id="modalTime" type="range" min="300" max="1260" step="15" value="990" style="width:100%;">
-      </label>
-    </div>
-  </div>
-
-  <!-- 外部導航安全確認彈窗 -->
-  <div class="modal" id="navigationModal">
-    <div class="modal-card">
-      <h2>前往 Google 地圖導航</h2>
-      <p>即將開啟外部地圖導航，走在巷弄拍照時請留意往來車輛與行人安全。</p>
-      <div class="modal-actions">
-        <button id="navigationCancel" class="modal-cancel" type="button">取消</button>
-        <button id="navigationConfirm" class="modal-confirm" type="button">確認前往</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 已隱藏地點回收桶彈窗 -->
-  <div class="modal" id="hiddenModal">
-    <div class="modal-card">
-      <button class="close-button" id="closeHidden">×</button>
-      <h2>已隱藏地點</h2>
-      <div id="hiddenList" style="max-height:260px;overflow-y:auto;margin:12px 0;"></div>
-      <div class="modal-actions">
-        <button id="clearHidden" class="modal-cancel" type="button">清空回收桶</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 探索側邊欄 -->
-  <div class="sidebar-overlay" id="sidebarOverlay"></div>
-  <aside class="explore-sidebar" id="exploreSidebar">
-    <button class="sidebar-close" id="sidebarClose">×</button>
-    <section class="sidebar-section">
-      <div class="account-status">
-        <span class="account-avatar">訪</span>
-        <div>
-          <strong id="accountName">訪客探索模式</strong>
-          <div class="account-subtitle">免登入即可使用</div>
-        </div>
-      </div>
-      <button id="openLogin" class="account-button">登入 / 註冊</button>
-    </section>
-
-    <section class="sidebar-section">
-      <h3>自由條件篩選</h3>
-      <label>主題篩選
-        <select id="themeFilter">
-          <option value="all">全部主題</option>
-          <option value="flower">🌸 花朵</option>
-          <option value="street">🍜 台味路邊攤</option>
-          <option value="night">🌙 夜景</option>
-          <option value="daily">☀️ 日常光影</option>
-          <option value="partner">☕ 特約小店</option>
-        </select>
-      </label>
-      <label>季節篩選
-        <select id="seasonFilter">
-          <option value="all">全部季節</option>
-          <option value="春季">春季</option>
-          <option value="夏季">夏季</option>
-          <option value="秋季">秋季</option>
-          <option value="冬季">冬季</option>
-        </select>
-      </label>
-      <button id="resetFilters" class="reset-filter-button">重設條件</button>
-    </section>
-
-    <section class="sidebar-section">
-      <div class="points-preview-card" id="openFullAchievements">
-        <div>
-          <span class="preview-label">感性點數與徽章</span>
-          <strong id="pointsValue">0 Pts</strong> · <span id="levelTitle">街角路人</span>
-        </div>
-        <span class="preview-arrow">查看全部 ›</span>
-      </div>
-    </section>
-
-    <section class="sidebar-section">
-      <button class="rail-list-item" id="sidebarSavedBtn" type="button">🔖 已儲存的感性清單</button>
-      <button class="rail-list-item" id="sidebarRecentBtn" type="button">🕒 最近瀏覽的街角</button>
-      <button class="rail-list-item" id="sidebarPollBtn" type="button">🗳️ 街角許願公投所</button>
-    </section>
-
-    <section class="sidebar-section sidebar-hidden-section">
-      <button id="sidebarHiddenButton" class="sidebar-hidden-button" type="button">已隱藏地點 (0)</button>
-    </section>
-  </aside>
-
-  <!-- 成就解鎖通知 -->
-  <div class="achievement-toast" id="achievementToast">
-    <div class="toast-icon">🏅</div>
-    <div>
-      <strong id="toastTitle">成就解鎖</strong>
-      <div id="toastText"></div>
-    </div>
-  </div>
-
-  <input type="file" id="snapUploadInput" accept="image/*" hidden>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1.9.4"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
-  <script>document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');</script>
-</body>
-</html>
+      <button class="close-button" id
