@@ -16,6 +16,10 @@
       <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
       <button class="search-submit" type="submit" aria-label="搜尋">⌕</button>
     </form>
+    <div class="view-switcher" id="viewSwitcher">
+  <button type="button" class="view-tab active" data-view="map">🗺️ 探索地圖</button>
+  <button type="button" class="view-tab" data-view="wall">✨ 靈感牆</button>
+</div>
   </div>
 
   <!-- 電腦版左側極簡快捷列 -->
@@ -27,6 +31,13 @@
   </nav>
 
   <div id="map"></div>
+  <section class="inspiration-wall" id="inspirationWall" hidden>
+  <div class="wall-header">
+    <h2>✨ 台灣感性靈感牆</h2>
+    <p>點擊任一張街角構圖，直接飛往地圖查看光影與穿搭建議</p>
+  </div>
+  <div class="wall-masonry" id="wallMasonry"></div>
+</section>
 
   <!-- 底部滑出式感性大卡片 (Bottom Sheet) -->
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
