@@ -32,9 +32,13 @@
 
   <div id="map"></div>
   <section class="inspiration-wall" id="inspirationWall" hidden>
-  <div class="wall-header">
-    <h2>✨ 台灣感性靈感牆</h2>
-    <p>點擊任一張街角構圖，直接飛往地圖查看光影與穿搭建議</p>
+  <div class="wall-pills" id="wallPills">
+    <button type="button" class="wall-pill active" data-wall-theme="all">✨ 全部靈感</button>
+    <button type="button" class="wall-pill" data-wall-theme="flower">🌸 花牆穿搭</button>
+    <button type="button" class="wall-pill" data-wall-theme="daily">☀️ 午後光影</button>
+    <button type="button" class="wall-pill" data-wall-theme="street">🍜 台味日常</button>
+    <button type="button" class="wall-pill" data-wall-theme="night">🌙 藍調夜色</button>
+    <button type="button" class="wall-pill" data-wall-theme="partner">☕ 咖啡歇腳</button>
   </div>
   <div class="wall-masonry" id="wallMasonry"></div>
 </section>
