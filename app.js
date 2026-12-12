@@ -81,10 +81,9 @@ function getSnapPhotos(s) {
 
 function card(s) {
   const photos = getSnapPhotos(s);
-  const p0 = photos[0] || '', p1 = photos[1] || '', p2 = photos[2] || '';
+  const p0 = photos[0] || '', p1 = photos[1] || '';
   let photoHtml = '';
   if (photos.length === 0) {
-    // 還沒人上傳照片時
     photoHtml = `
       <div class="snap-empty-state">
         <div style="font-size:28px;margin-bottom:6px;">📷</div>
@@ -93,7 +92,6 @@ function card(s) {
         <button type="button" data-upload="true" style="padding:8px 18px;border:none;border-radius:99px;background:#e3f2fd;color:#1565c0;font-weight:700;cursor:pointer;">📷＋ 新增相片</button>
       </div>`;
   } else {
-    // 有照片時：左大圖 + 右上「全部顯示（共N張）」+ 右下「新增相片」
     photoHtml = `
       <div class="snap-gallery">
         <div class="snap-main" data-light="true">
@@ -122,7 +120,6 @@ function card(s) {
     <h2>${s.name}</h2>
     <div class="place">${s.country || ''} · ${s.city || ''}</div>
     ${photoHtml}
-    <button class="upload-snap-btn" data-upload="true" type="button">📸 上傳街拍 / 新增打卡照</button>
     <dl>
       <dt>季節</dt><dd>${s.season || '未指定'}</dd>
       <dt>黃金時間</dt><dd>${s.goldenTime || s.time || '未指定'}</dd>
@@ -158,7 +155,6 @@ function handleSnapUpload(file, spot) {
       localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 30)));
       spot.photo = compressed;
 
-      // 同步上傳到 Supabase Storage 並更新雲端相簿
       const publicUrl = await uploadPhotoToCloud(compressed, spot.id);
       const updatedPhotos = [...getSnapPhotos(spot), publicUrl];
       spot.photos = updatedPhotos;
@@ -167,6 +163,7 @@ function handleSnapUpload(file, spot) {
       }
 
       openSpotSheet(spot);
+      if (typeof renderInspirationWall === 'function') renderInspirationWall();
     };
     img.src = e.target.result;
   };
@@ -178,6 +175,7 @@ const LISTS_KEY = 'sensibility-lists-v2';
 const RECENT_KEY = 'sensibility-recent-v1';
 
 let userLists = [
+  { id: 'list-default', name: '收藏的街角', icon: '★', spotIds: [] },
   { id: 'list-flower', name: '九重葛清單', icon: '🌸', spotIds: [] },
   { id: 'list-cafe', name: '順遊咖啡', icon: '☕', spotIds: [] },
   { id: 'list-snap', name: '同款打卡構圖', icon: '📸', spotIds: [] }
@@ -223,14 +221,14 @@ function createNewList() {
   const name = prompt('請輸入新清單名稱（例如：台中九重葛巡禮、周末咖啡）：');
   if (!name || !name.trim()) return;
   const icon = prompt('請輸入一個代表 Emoji 圖示（直接按確定預設為 📍）：', '📍') || '📍';
-  userLists.unshift({
+  userLists.push({
     id: 'list-' + Date.now(),
     name: name.trim(),
     icon: icon.trim().slice(0, 2) || '📍',
     spotIds: []
   });
   saveListsData();
-  openSavedDrawer();
+  openSavedDrawer('map');
 }
 
 function openSpotSheet(s) {
@@ -241,20 +239,52 @@ function openSpotSheet(s) {
   content.innerHTML = card(s);
   sheet.classList.add('open');
 
-  // 加入清單膠囊按鈕列
+  // 地圖卡片：先一鍵收藏，需要再自己展開分類
   const body = content.querySelector('.film-card-body');
   if (body) {
-    const saveBar = document.createElement('div');
-    saveBar.className = 'save-cat-pills';
-    saveBar.innerHTML = userLists.map(l => {
-      const isSaved = l.spotIds.includes(s.id);
-      return `<button type="button" class="cat-pill ${isSaved ? 'active' : ''}" data-toggle-list="${l.id}">
-        ${isSaved ? '★ ' : '☆ '}${l.icon} ${l.name}
-      </button>`;
-    }).join('') + `<button type="button" class="cat-pill" id="quickNewListBtn">＋ 新清單</button>`;
-    body.querySelector('.place')?.after(saveBar);
+    if (!userLists.some(l => l.id === 'list-default')) {
+      userLists.unshift({ id: 'list-default', name: '收藏的街角', icon: '★', spotIds: [] });
+    }
+    const customCats = userLists.filter(l => l.id !== 'list-default');
+    const isAnySaved = userLists.some(l => l.spotIds.includes(s.id));
 
-    saveBar.querySelectorAll('[data-toggle-list]').forEach(btn => {
+    const saveWrap = document.createElement('div');
+    saveWrap.innerHTML = `
+      <div class="spot-save-row">
+        <button type="button" class="btn-quick-save ${isAnySaved ? 'saved' : ''}" id="quickSaveSpotBtn">
+          ${isAnySaved ? '★ 已收藏地點' : '☆ 收藏地點'}
+        </button>
+        <button type="button" class="btn-toggle-cats" id="toggleCatsBtn">▾ 加入分類清單</button>
+      </div>
+      <div class="save-cat-pills" id="spotCatDrawer" hidden style="margin-bottom:12px;">
+        ${customCats.map(l => {
+          const active = l.spotIds.includes(s.id);
+          return `<button type="button" class="cat-pill ${active ? 'active' : ''}" data-toggle-list="${l.id}">
+            ${active ? '✓ ' : '＋ '}${l.icon} ${l.name}
+          </button>`;
+        }).join('')}
+        <button type="button" class="cat-pill" id="quickNewListBtn">＋ 新分類</button>
+      </div>`;
+
+    body.querySelector('.place')?.after(saveWrap);
+
+    saveWrap.querySelector('#quickSaveSpotBtn')?.addEventListener('click', () => {
+      const defList = userLists.find(l => l.id === 'list-default');
+      if (isAnySaved) {
+        userLists.forEach(l => { l.spotIds = l.spotIds.filter(id => id !== s.id); });
+      } else {
+        defList.spotIds.unshift(s.id);
+      }
+      saveListsData();
+      openSpotSheet(s);
+    });
+
+    saveWrap.querySelector('#toggleCatsBtn')?.addEventListener('click', () => {
+      const drawer = saveWrap.querySelector('#spotCatDrawer');
+      if (drawer) drawer.hidden = !drawer.hidden;
+    });
+
+    saveWrap.querySelectorAll('[data-toggle-list]').forEach(btn => {
       btn.onclick = () => {
         const list = userLists.find(x => x.id === btn.dataset.toggleList);
         if (!list) return;
@@ -265,10 +295,12 @@ function openSpotSheet(s) {
         }
         saveListsData();
         openSpotSheet(s);
+        const drawer = document.getElementById('spotCatDrawer');
+        if (drawer) drawer.hidden = false;
       };
     });
 
-    saveBar.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
+    saveWrap.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
       createNewList();
       openSpotSheet(s);
     });
@@ -617,7 +649,7 @@ document.getElementById('recordForm')?.addEventListener('submit', async e => {
     photo = await resizePhoto(file);
     shadow = await analyzePhoto(file);
   }
-const s = {
+  const s = {
     id: `custom-${Date.now()}`,
     name: fd.get('name'),
     country: fd.get('country'),
@@ -635,7 +667,6 @@ const s = {
   };
   customs.push(s);
   localStorage.setItem(CUSTOM, JSON.stringify(customs));
-  // 同步上傳照片並寫入 Supabase 雲端資料庫
   const cloudId = typeof makeSpotId === 'function' ? makeSpotId() : s.id;
   const cloudPhoto = photo ? await uploadPhotoToCloud(photo, cloudId) : '';
   if (sb) {
@@ -653,12 +684,8 @@ const s = {
   unlockAchievement('first', '初次捕捉浪漫', '紀錄第 1 個街角', 20);
   if (s.theme === 'street') unlockAchievement('street', '路邊攤美學家', '紀錄路邊攤', 30);
   if (s.theme === 'flower') unlockAchievement('flower', '花季配色師', '紀錄花朵街角', 30);
-  if (draftMarker) map.removeLayer(draftMarker);
-  draft = null;
-  recordMode = false;
-  hideSelectionHint();
+  closeRecordPanel();
   e.currentTarget.reset();
-  document.getElementById('recordPanel')?.classList.remove('open');
   renderMarkers();
   map.setView([s.lat, s.lng], 15, { animate: true });
 });
@@ -686,7 +713,7 @@ function updateLight() {
   const [y, m, d] = modalDate.value.split('-').map(Number);
   const p = SunCalc.getPosition(new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60), modalSpot.lat, modalSpot.lng);
   const alt = p.altitude * 180 / Math.PI, az = (p.azimuth * 180 / Math.PI + 360) % 360;
-  document.getElementById('modalAngles').textContent = `方位角：${az.toFixed(1)}°　仰角：${alt.toFixed(1)}°`;
+  document.getElementById('modalAngles').textContent = `方位角：${az.toFixed(1)}° 仰角：${alt.toFixed(1)}°`;
   const overlay = document.getElementById('lightOverlay'), shadow = document.getElementById('shadowLayer'), shift = az / 360 * 160 - 80;
   let tint = 'rgba(255,255,255,0)', opacity = .18;
   if (alt < -6 || minutes >= 1050) { tint = 'rgba(35,48,92,.58)'; opacity = .72; }
@@ -707,12 +734,11 @@ function updateLight() {
 modalDate?.addEventListener('input', updateLight);
 modalTime?.addEventListener('input', updateLight);
 document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
-document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
 lightModal?.addEventListener('click', e => {
   if (e.target === lightModal) lightModal.classList.remove('open');
 });
 
-function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); pushUserProfile();}
+function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); pushUserProfile(); }
 function levelFor(p) { return p >= 500 ? '光影收藏家' : p >= 200 ? '街角詩人' : p >= 80 ? '感性觀察者' : '街角路人'; }
 function updateProgressUI() {
   const ptsEl = document.getElementById('pointsValue'), lvlEl = document.getElementById('levelTitle');
@@ -728,14 +754,14 @@ function unlockAchievement(key, title, text, pts) {
   const toast = document.getElementById('achievementToast');
   if (toast) {
     document.getElementById('toastTitle').textContent = `成就解鎖｜${title}`;
-    document.getElementById('toastText').textContent = `${text}　+${pts} Pts`;
+    document.getElementById('toastText').textContent = `${text} +${pts} Pts`;
     toast.classList.add('show');
     clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => toast.classList.remove('show'), 4200);
   }
 }
 
-// 抽屜分頁（已儲存 / 最近瀏覽 / 成就牆）
+// 抽屜分頁（已儲存：分開地圖街角與靈感貼文 / 最近瀏覽 / 成就牆）
 function openSavedDrawer(activeTab = 'map') {
   const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
   const allSpots = visible();
@@ -794,7 +820,7 @@ function openSavedDrawer(activeTab = 'map') {
 
 function openSingleListDrawer(listId) {
   const list = userLists.find(x => x.id === listId);
-  if (!list) return openSavedDrawer();
+  if (!list) return openSavedDrawer('map');
   const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
   const allSpots = visible();
   const spotsInList = list.spotIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
@@ -812,7 +838,8 @@ function openSingleListDrawer(listId) {
         </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">這個清單還是空的，點擊地圖上的景點即可加入！</p>'}
     </div>`;
   sheet.classList.add('open');
-  content.querySelector('#backToListsBtn')?.addEventListener('click', openSavedDrawer);
+  document.getElementById('sheetBackdrop')?.classList.add('open');
+  content.querySelector('#backToListsBtn')?.addEventListener('click', () => openSavedDrawer('map'));
   content.querySelectorAll('[data-jump-id]').forEach(item => {
     item.onclick = () => {
       const target = allSpots.find(x => x.id === item.dataset.jumpId);
@@ -835,6 +862,7 @@ function openRecentDrawer() {
         </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有瀏覽紀錄，點擊地圖上的地標開始探索吧！</p>'}
     </div>`;
   sheet.classList.add('open');
+  document.getElementById('sheetBackdrop')?.classList.add('open');
   content.querySelectorAll('[data-jump-id]').forEach(item => {
     item.onclick = () => {
       const target = allSpots.find(x => x.id === item.dataset.jumpId);
@@ -858,12 +886,13 @@ function openAchievementsDrawer() {
       <div class="achievement-badge ${progress.badges?.light ? 'unlocked' : ''}"><span>☀️</span><strong>追光者</strong><small>使用照片光影模擬</small></div>
     </div>`;
   sheet.classList.add('open');
+  document.getElementById('sheetBackdrop')?.classList.add('open');
 }
 
 document.getElementById('railMenuBtn')?.addEventListener('click', openSidebar);
-document.getElementById('railSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
+document.getElementById('railSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer('map'); });
 document.getElementById('railRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
-document.getElementById('sidebarSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer(); });
+document.getElementById('sidebarSavedBtn')?.addEventListener('click', () => { closeSidebar(); openSavedDrawer('map'); });
 document.getElementById('sidebarRecentBtn')?.addEventListener('click', () => { closeSidebar(); openRecentDrawer(); });
 document.getElementById('openFullAchievements')?.addEventListener('click', () => { closeSidebar(); openAchievementsDrawer(); });
 
@@ -903,6 +932,7 @@ function updateAccountUI(user) {
     if (subEl) subEl.textContent = user.email || 'LINE 帳號已連線';
     if (avatarEl) avatarEl.textContent = displayName.charAt(0).toUpperCase();
     if (openBtn) openBtn.textContent = '登出帳號';
+    syncUserProfile(user);
   } else {
     if (nameEl) nameEl.textContent = '訪客探索模式';
     if (subEl) subEl.textContent = '免登入即可使用';
@@ -982,23 +1012,20 @@ function initAuth() {
   }
 
   document.getElementById('btnLineLogin')?.addEventListener('click', async () => {
-  if (!sb) return;
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'custom:line',
-    options: {
-      redirectTo: window.location.origin + window.location.pathname
+    if (!sb) return;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'custom:line',
+      options: {
+        redirectTo: window.location.origin + window.location.pathname
+      }
+    });
+    if (error) {
+      const msgEl = document.getElementById('authMsg');
+      if (msgEl) msgEl.textContent = 'LINE 登入啟動失敗：' + error.message;
     }
   });
-  if (error) {
-    const msgEl = document.getElementById('authMsg');
-    if (msgEl) msgEl.textContent = 'LINE 登入啟動失敗：' + error.message;
-  }
-});
 }
 
-// 啟動初始化
-renderLeftRailLists();
-init();
 // ===== Supabase 雲端全套同步（景點、照片、點數與清單） =====
 function makeSpotId() {
   const raw = currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || 'guest';
@@ -1006,7 +1033,6 @@ function makeSpotId() {
   return `spot-${safeUser}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-// 1. 從雲端載入所有人共享的景點（與 spots.json 合併）
 async function loadCloudSpots() {
   if (!sb) return;
   const { data } = await sb.from('spots').select('*').eq('status', 'approved').order('created_at', { ascending: false });
@@ -1024,17 +1050,17 @@ async function loadCloudSpots() {
   }
 }
 
-// 2. 登入後自動同步雲端點數、徽章與自訂清單
 async function syncUserProfile(user) {
   if (!sb || !user) return;
   const { data } = await sb.from('user_profiles').select('*').eq('user_id', user.id).single();
   if (data) {
     progress = { points: data.points || 0, badges: data.badges || {} };
-    saveProgress();
+    localStorage.setItem(PROGRESS, JSON.stringify(progress));
     updateProgressUI();
     if (Array.isArray(data.lists) && data.lists.length) {
       userLists = data.lists;
-      saveListsData();
+      localStorage.setItem(LISTS_KEY, JSON.stringify(userLists));
+      renderLeftRailLists();
     }
   } else {
     await sb.from('user_profiles').upsert({
@@ -1047,7 +1073,6 @@ async function syncUserProfile(user) {
   }
 }
 
-// 3. 將最新點數與清單寫回雲端
 async function pushUserProfile() {
   if (!sb || !currentUser) return;
   await sb.from('user_profiles').upsert({
@@ -1059,7 +1084,6 @@ async function pushUserProfile() {
   });
 }
 
-// 4. 上傳壓縮後的 Base64 照片到 Supabase Storage 並取得公開網址
 async function uploadPhotoToCloud(dataUrl, spotId) {
   if (!sb) return dataUrl;
   try {
@@ -1072,75 +1096,85 @@ async function uploadPhotoToCloud(dataUrl, spotId) {
     return data.publicUrl;
   } catch { return dataUrl; }
 }
-initAuth();
-// ===== 地圖 ↔ 靈感牆切換與渲染 =====
+
+// ===== 地圖 ↔ 靈感牆切換與獨立按讚收藏 =====
 const THEME_ICON = { flower: '🌸', street: '🍜', night: '🌙', daily: '☀️', partner: '☕' };
+let currentWallTheme = 'all';
+const WALL_LIKES_KEY = 'sensibility-wall-likes-v1';
+let wallLikedIds = [];
+try { wallLikedIds = JSON.parse(localStorage.getItem(WALL_LIKES_KEY) || '[]'); } catch {}
 
-// 加入「預設未分類收藏」資料結構（若不存在自動補上）
-  if (!userLists.some(l => l.id === 'list-default')) {
-    userLists.unshift({ id: 'list-default', name: '收藏的街角', icon: '★', spotIds: [] });
+function toggleWallLike(spotId) {
+  if (wallLikedIds.includes(spotId)) {
+    wallLikedIds = wallLikedIds.filter(id => id !== spotId);
+  } else {
+    wallLikedIds.unshift(spotId);
   }
-  const customCats = userLists.filter(l => l.id !== 'list-default');
-  const isAnySaved = userLists.some(l => l.spotIds.includes(s.id));
+  localStorage.setItem(WALL_LIKES_KEY, JSON.stringify(wallLikedIds));
+}
 
-  const saveWrap = document.createElement('div');
-  saveWrap.innerHTML = `
-    <div class="spot-save-row">
-      <button type="button" class="btn-quick-save ${isAnySaved ? 'saved' : ''}" id="quickSaveSpotBtn">
-        ${isAnySaved ? '★ 已收藏地點' : '☆ 收藏地點'}
-      </button>
-      <button type="button" class="btn-toggle-cats" id="toggleCatsBtn">▾ 加入分類清單</button>
-    </div>
-    <div class="save-cat-pills" id="spotCatDrawer" hidden style="margin-bottom:12px;">
-      ${customCats.map(l => {
-        const active = l.spotIds.includes(s.id);
-        return `<button type="button" class="cat-pill ${active ? 'active' : ''}" data-toggle-list="${l.id}">
-          ${active ? '✓ ' : '＋ '}${l.icon} ${l.name}
-        </button>`;
-      }).join('')}
-      <button type="button" class="cat-pill" id="quickNewListBtn">＋ 新分類</button>
-    </div>`;
+const WALL_PALETTES = {
+  flower:  { colors: ['#CE176F', '#F4E8EE', '#4E6E58'], quote: '「老磚牆探出的九重葛，最適合米白與單寧。」' },
+  daily:   { colors: ['#D99B38', '#FAF3E3', '#6E655F'], quote: '「午後四點半的斜射光，把日常變成電影。」' },
+  street:  { colors: ['#D84A32', '#2E5A44', '#F2E6D0'], quote: '「紅塑膠椅與鐵皮招牌，最不刻意修飾的台味。」' },
+  night:   { colors: ['#1E2B58', '#F2B84B', '#8FA3C4'], quote: '「日落後二十分鐘，街燈剛亮起的藍調時刻。」' },
+  partner: { colors: ['#70472F', '#EDE4D8', '#A38B73'], quote: '「轉角老宅裡的一杯手沖，給散步留白。」' }
+};
 
-  body.querySelector('.place')?.after(saveWrap);
+function renderInspirationWall() {
+  const grid = document.getElementById('wallMasonry');
+  if (!grid) return;
 
-  // 1. 直接點「收藏地點」：一鍵存入/取消預設收藏，不強迫分類
-  saveWrap.querySelector('#quickSaveSpotBtn')?.addEventListener('click', () => {
-    const defList = userLists.find(l => l.id === 'list-default');
-    if (isAnySaved) {
-      userLists.forEach(l => { l.spotIds = l.spotIds.filter(id => id !== s.id); });
-    } else {
-      defList.spotIds.unshift(s.id);
-    }
-    saveListsData();
-    openSpotSheet(s);
-  });
+  const baseList = typeof filtered === 'function' ? filtered() : visible();
+  const list = currentWallTheme === 'all'
+    ? baseList
+    : baseList.filter(s => s.theme === currentWallTheme);
 
-  // 2. 使用者想自己分類時，才展開分類膠囊
-  saveWrap.querySelector('#toggleCatsBtn')?.addEventListener('click', () => {
-    const drawer = saveWrap.querySelector('#spotCatDrawer');
-    if (drawer) drawer.hidden = !drawer.hidden;
-  });
+  grid.innerHTML = list.map(s => {
+    const photos = typeof getSnapPhotos === 'function' ? getSnapPhotos(s) : [];
+    const photo = photos[0];
+    const pal = WALL_PALETTES[s.theme] || WALL_PALETTES.daily;
+    const caption = s.note ? s.note.slice(0, 18) : s.name;
+    const timeTag = s.goldenTime ? `☀️ ${s.goldenTime}` : (THEME_ICON[s.theme] || '✨ 靈感');
+    const isLiked = wallLikedIds.includes(s.id);
+    const baseLikes = (s.id.charCodeAt(s.id.length - 1) % 28) + 12;
 
-  saveWrap.querySelectorAll('[data-toggle-list]').forEach(btn => {
-    btn.onclick = () => {
-      const list = userLists.find(x => x.id === btn.dataset.toggleList);
-      if (!list) return;
-      if (list.spotIds.includes(s.id)) {
-        list.spotIds = list.spotIds.filter(id => id !== s.id);
-      } else {
-        list.spotIds.push(s.id);
+    return `
+      <article class="wall-card" data-wall-spot="${s.id}">
+        ${photo
+          ? `<div class="wall-media">
+               <img src="${photo}" loading="lazy" alt="${caption}">
+               <span class="wall-float-tag">${timeTag}</span>
+             </div>`
+          : `<div class="wall-palette-card">
+               <div>
+                 <div class="wall-swatches">${pal.colors.map(c => `<span style="background:${c}"></span>`).join('')}</div>
+                 <div class="wall-quote">${s.note || pal.quote}</div>
+               </div>
+               <div class="wall-add-hint">＋ 點擊上傳你的同款光影</div>
+             </div>`}
+        <div class="wall-card-info">
+          <span class="wall-card-title">${caption}</span>
+          <button type="button" class="wall-like-btn ${isLiked ? 'liked' : ''}" data-wall-like="${s.id}" aria-label="喜歡靈感">
+            ${isLiked ? '♥' : '♡'} <span>${baseLikes + (isLiked ? 1 : 0)}</span>
+          </button>
+        </div>
+      </article>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-wall-spot]').forEach(cardEl => {
+    cardEl.onclick = e => {
+      const likeBtn = e.target.closest('[data-wall-like]');
+      if (likeBtn) {
+        toggleWallLike(likeBtn.dataset.wallLike);
+        renderInspirationWall();
+        return;
       }
-      saveListsData();
-      openSpotSheet(s);
-      const drawer = document.getElementById('spotCatDrawer');
-      if (drawer) drawer.hidden = false;
+      const target = visible().find(x => x.id === cardEl.dataset.wallSpot);
+      if (target) openSpotSheet(target);
     };
   });
-
-  saveWrap.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
-    createNewList();
-    openSpotSheet(s);
-  });
+}
 
 document.querySelectorAll('#wallPills .wall-pill').forEach(pill => {
   pill.addEventListener('click', () => {
@@ -1183,11 +1217,10 @@ document.querySelectorAll('#viewSwitcher .view-tab').forEach(btn => {
   }, { passive: true });
 })();
 
-// ===== 🦋 大藍閃蝶隨機盲盒系統（單人／雙人＋每日限抽2次＋玩家投稿＋管理員審核）=====
-const ADMIN_EMAIL = '你的管理員EMAIL'; // 改成你的登入信箱即可開啟審核箱
+// ===== 🦋 大藍閃蝶隨機盲盒系統 =====
+const ADMIN_EMAIL = '你的管理員EMAIL';
 const BLINDBOX_LIMIT_KEY = 'morpho-blindbox-daily-v1';
 
-// 內建保底任務（離線或資料庫尚無資料時使用）
 const FALLBACK_TASKS = [
   {
     id: 'fb-1', mode: 'solo', title: '紅磚牆下的四點二十分',
@@ -1215,7 +1248,6 @@ function saveDailyDrawState(state) {
   localStorage.setItem(BLINDBOX_LIMIT_KEY, JSON.stringify(state));
 }
 
-// 偵測網址是否帶有雙人盲盒邀請參數 (?duo=任務ID)
 function checkDuoInviteLink() {
   const params = new URLSearchParams(window.location.search);
   const duoId = params.get('duo');
@@ -1258,6 +1290,7 @@ async function openBlindboxDrawer(forcedDuoTaskId = null) {
     </div>
   `;
   sheet.classList.add('open');
+  document.getElementById('sheetBackdrop')?.classList.add('open');
 
   content.querySelector('#drawSoloBtn').onclick = () => drawBlindboxTask('solo');
   content.querySelector('#drawDuoBtn').onclick = () => drawBlindboxTask('duo');
@@ -1356,7 +1389,6 @@ async function drawBlindboxTask(mode, specificId = null, isPartnerB = false) {
   });
 }
 
-// 玩家投稿任務表單（進入 pending 待你審核）
 function renderSubmitTaskForm() {
   const area = document.getElementById('blindboxResultArea');
   if (!area) return;
@@ -1399,7 +1431,6 @@ function renderSubmitTaskForm() {
   };
 }
 
-// 管理員專屬審核箱
 async function renderAdminReviewPanel() {
   const area = document.getElementById('blindboxResultArea');
   if (!area || !sb) return;
@@ -1451,6 +1482,7 @@ async function openPollDrawer() {
   const isAdmin = typeof ADMIN_EMAIL !== 'undefined' && currentUser && currentUser.email === ADMIN_EMAIL;
   content.innerHTML = `<p style="text-align:center;color:#1A56DB;">🗳️ 正在載入街角公投提案...</p>`;
   sheet.classList.add('open');
+  document.getElementById('sheetBackdrop')?.classList.add('open');
 
   let polls = [];
   if (sb) {
@@ -1501,7 +1533,6 @@ async function openPollDrawer() {
     </div>
   `;
 
-  // 綁定投票按鈕
   content.querySelectorAll('[data-vote-id]').forEach(btn => {
     btn.onclick = async () => {
       const id = btn.dataset.voteId;
@@ -1523,7 +1554,6 @@ async function openPollDrawer() {
     };
   });
 
-  // 綁定秘密許願箱送出
   content.querySelector('#secretWishForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     const text = new FormData(e.currentTarget).get('content').trim();
@@ -1540,7 +1570,6 @@ async function openPollDrawer() {
     e.currentTarget.innerHTML = `<div style="padding:12px;border-radius:10px;background:#DCFCE7;color:#166534;font-weight:700;text-align:center;">💌 秘密信件已安全送達開發者信箱！感性點數 +30 Pts</div>`;
   });
 
-  // 管理員查看秘密信箱
   content.querySelector('#viewSecretWishesBtn')?.addEventListener('click', async () => {
     if (!sb) return;
     const { data } = await sb.from('secret_wishes').select('*').order('created_at', { ascending: false });
@@ -1559,3 +1588,8 @@ async function openPollDrawer() {
 }
 
 document.getElementById('sidebarPollBtn')?.addEventListener('click', openPollDrawer);
+
+// 啟動初始化
+renderLeftRailLists();
+init();
+initAuth();
