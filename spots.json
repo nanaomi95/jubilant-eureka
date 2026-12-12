@@ -22,6 +22,20 @@
     "lat": 24.183483,
     "lng": 120.647548,
     "photos": []
+  },
+  {
+    "id": "spot-fengchia-yellow-gate-bougainvillea",
+    "name": "福星路黃架轉角九重葛",
+    "country": "台灣",
+    "city": "台中市",
+    "theme": "flower",
+    "flowerColor": "bougainvillea",
+    "season": "春季、秋季",
+    "goldenTime": "15:30 - 17:00",
+    "note": "老宅牆頭垂落的洋紅九重葛，配上黃色停車場鐵架與紅綠燈，充滿不經意的台灣日常電影感。",
+    "lat": 24.182815,
+    "lng": 120.647175,
+    "photos": []
   }
 
 ]
