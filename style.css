@@ -979,3 +979,73 @@ body {
   padding: 2px 4px;
   flex-shrink: 0;
 }
+
+/* ===== 靈感牆獨立愛心 + 地圖一鍵收藏 ===== */
+.wall-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  color: #8C7F70;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.wall-like-btn.liked { color: #CE176F; }
+
+/* 地圖卡片：一鍵收藏 + 選填分類 */
+.spot-save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.btn-quick-save {
+  border: 1.5px solid #292826;
+  background: #FFFFFF;
+  color: #292826;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-quick-save.saved {
+  background: #292826;
+  color: #FAF8F5;
+}
+.btn-toggle-cats {
+  border: 1px solid #DFD8CA;
+  background: #FAF8F5;
+  color: #5C5346;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.drawer-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.drawer-tab {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #E2DCD0;
+  background: #FAF8F5;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5C5346;
+  cursor: pointer;
+}
+.drawer-tab.active {
+  background: #292826;
+  color: #FAF8F5;
+  border-color: #292826;
+}
