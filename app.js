@@ -144,7 +144,7 @@ function handleSnapUpload(file, spot) {
   const reader = new FileReader();
   reader.onload = e => {
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       const canvas = document.createElement('canvas');
       const maxW = 800;
       const scale = Math.min(1, maxW / img.width);
@@ -157,6 +157,15 @@ function handleSnapUpload(file, spot) {
       saved.unshift(compressed);
       localStorage.setItem('snap-photos-' + spot.id, JSON.stringify(saved.slice(0, 30)));
       spot.photo = compressed;
+
+      // 同步上傳到 Supabase Storage 並更新雲端相簿
+      const publicUrl = await uploadPhotoToCloud(compressed, spot.id);
+      const updatedPhotos = [...getSnapPhotos(spot), publicUrl];
+      spot.photos = updatedPhotos;
+      if (sb) {
+        await sb.from('spots').update({ photos: updatedPhotos }).eq('id', spot.id);
+      }
+
       openSpotSheet(spot);
     };
     img.src = e.target.result;
@@ -614,6 +623,21 @@ const s = {
   };
   customs.push(s);
   localStorage.setItem(CUSTOM, JSON.stringify(customs));
+  // 同步上傳照片並寫入 Supabase 雲端資料庫
+  const cloudId = typeof makeSpotId === 'function' ? makeSpotId() : s.id;
+  const cloudPhoto = photo ? await uploadPhotoToCloud(photo, cloudId) : '';
+  if (sb) {
+    await sb.from('spots').insert({
+      id: cloudId,
+      user_id: currentUser?.id || null,
+      author_name: currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
+      name: s.name, country: s.country, city: s.city, theme: s.theme,
+      flower_color: s.flowerColor, season: s.season, golden_time: s.goldenTime,
+      note: s.note, lat: s.lat, lng: s.lng,
+      photos: cloudPhoto ? [cloudPhoto] : [],
+      shadow_type: s.shadowType, status: 'approved'
+    });
+  }
   unlockAchievement('first', '初次捕捉浪漫', '紀錄第 1 個街角', 20);
   if (s.theme === 'street') unlockAchievement('street', '路邊攤美學家', '紀錄路邊攤', 30);
   if (s.theme === 'flower') unlockAchievement('flower', '花季配色師', '紀錄花朵街角', 30);
