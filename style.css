@@ -851,3 +851,131 @@ body {
   float: right;
   z-index: 10;
 }
+
+/* ===== 靈感牆 v2：純粹美照瀑布流（Pinterest × 醒圖風格） ===== */
+.inspiration-wall {
+  padding: 112px 12px 96px !important;
+  background: #FAF8F5 !important;
+}
+.wall-pills {
+  max-width: 1100px;
+  margin: 0 auto 14px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.wall-pills::-webkit-scrollbar { display: none; }
+.wall-pill {
+  flex-shrink: 0;
+  border: 1px solid #E2DCD0;
+  background: #FFFFFF;
+  color: #5C5346;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.wall-pill.active {
+  background: #292826;
+  color: #FAF8F5;
+  border-color: #292826;
+}
+.wall-masonry {
+  columns: 2 155px !important;
+  column-gap: 10px !important;
+}
+@media (min-width: 768px) {
+  .wall-masonry { columns: 4 210px !important; column-gap: 14px !important; }
+}
+.wall-card {
+  margin-bottom: 10px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(41, 40, 38, 0.06) !important;
+  background: #FFFFFF;
+}
+.wall-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.wall-media img {
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: cover;
+  display: block;
+}
+/* 浮在照片右下角的毛玻璃光影標籤（學醒圖） */
+.wall-float-tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(28, 27, 25, 0.58);
+  backdrop-filter: blur(6px);
+  color: #FAF8F5;
+  font-size: 11px;
+  font-weight: 600;
+}
+/* 無照片時的「台灣感性底片色卡」佔位（告別單調 Emoji） */
+.wall-palette-card {
+  padding: 18px 14px 16px;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(155deg, #F5F1E8 0%, #EAE2D3 100%);
+}
+.wall-swatches {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.wall-swatches span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.85);
+}
+.wall-quote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4A443B;
+  font-weight: 600;
+}
+.wall-add-hint {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #8C6A49;
+  font-weight: 700;
+}
+/* 極簡卡片底部：只留 1 行感性標題 + 收藏愛心 */
+.wall-card-info {
+  padding: 8px 10px 10px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.wall-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #292826;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wall-like-btn {
+  border: 0;
+  background: transparent;
+  color: #8C7F70;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
