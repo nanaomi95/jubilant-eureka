@@ -1819,3 +1819,142 @@ window.switchMainView = function(mode) {
     me?.removeAttribute('hidden');
   }
 };
+
+// ===== 修復「＋ 去發布」按鈕與發布瀑布貼文彈窗 =====
+(function fixPublishPostFlow() {
+  // 1. 若 index.html 缺少發布貼文彈窗，自動建立並放在最頂層
+  let modal = document.getElementById('publishPostModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'publishPostModal';
+    modal.className = 'modal';
+    modal.style.zIndex = '2200';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:420px;width:92%;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">✍️ 發布新貼文到「✨ 瀑布」</h3>
+          <button type="button" id="closePublishModal" style="border:0;background:none;font-size:20px;cursor:pointer;">✕</button>
+        </div>
+        <form id="publishWallForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="file" id="wallPhotoFile" accept="image/*" required style="font-size:13px;">
+          <img id="wallPhotoPreview" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:10px;">
+          <input name="title" required placeholder="寫一個感性標題（例：下午四點的九重葛光影）" style="padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
+          <div style="display:flex;gap:8px;">
+            <select name="theme" style="flex:1;padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
+              <option value="flower">🌸 花牆穿搭</option>
+              <option value="daily">☀️ 午後光影</option>
+              <option value="street">🍜 台味日常</option>
+              <option value="night">🌙 藍調夜色</option>
+              <option value="partner">☕ 咖啡歇腳</option>
+            </select>
+            <input name="location" placeholder="拍攝地點（選填）" style="flex:1;padding:10px;border-radius:10px;border:1px solid #D5CFC4;">
+          </div>
+          <textarea name="note" rows="2" placeholder="記錄當下的光線、穿搭或心情..." style="padding:10px;border-radius:10px;border:1px solid #D5CFC4;"></textarea>
+          <button type="submit" id="submitWallPostBtn" style="padding:11px;border:0;border-radius:999px;background:#CE176F;color:#fff;font-weight:700;cursor:pointer;">✨ 立即發布到瀑布牆</button>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+  } else {
+    modal.style.zIndex = '2200';
+  }
+
+  // 2. 確保「＋ 去發布」按鈕可點擊（解除任何誤擋的透明遮罩）
+  const openBtn = document.getElementById('openPublishPostBtn');
+  if (openBtn) {
+    openBtn.style.position = 'relative';
+    openBtn.style.zIndex = '10';
+    openBtn.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('sheetBackdrop')?.classList.remove('open', 'record-mode');
+      modal.classList.add('open');
+      modal.style.display = 'flex';
+    };
+  }
+
+  // 3. 關閉彈窗與選圖預覽
+  document.getElementById('closePublishModal')?.addEventListener('click', () => {
+    modal.classList.remove('open');
+    modal.style.display = '';
+  });
+
+  let compressedWallPhoto = '';
+  document.getElementById('wallPhotoFile')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 900 / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        compressedWallPhoto = canvas.toDataURL('image/jpeg', 0.8);
+        const prev = document.getElementById('wallPhotoPreview');
+        if (prev) { prev.src = compressedWallPhoto; prev.style.display = 'block'; }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // 4. 送出貼文（同步寫入 Supabase wall_posts 與本機列表）
+  document.getElementById('publishWallForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!compressedWallPhoto) return alert('請先選擇一張照片！');
+    const submitBtn = document.getElementById('submitWallPostBtn');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '上傳發布中...'; }
+
+    const fd = new FormData(e.currentTarget);
+    const postId = 'post-' + Date.now();
+    const photoUrl = (typeof uploadPhotoToCloud === 'function')
+      ? await uploadPhotoToCloud(compressedWallPhoto, postId)
+      : compressedWallPhoto;
+
+    const newPost = {
+      id: postId,
+      userId: currentUser?.id || 'guest-local',
+      authorName: currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
+      title: fd.get('title').trim(),
+      theme: fd.get('theme') || 'daily',
+      location: fd.get('location').trim(),
+      note: fd.get('note').trim(),
+      photo: photoUrl,
+      likes: 0,
+      createdAt: new Date().toISOString()
+    };
+
+    if (sb) {
+      await sb.from('wall_posts').insert({
+        id: newPost.id,
+        user_id: currentUser?.id || null,
+        author_name: newPost.authorName,
+        title: newPost.title,
+        theme: newPost.theme,
+        location: newPost.location,
+        note: newPost.note,
+        photo: newPost.photo,
+        likes: 0
+      });
+    }
+
+    if (typeof wallPosts !== 'undefined') {
+      wallPosts.unshift(newPost);
+      if (typeof saveWallPosts === 'function') saveWallPosts();
+    }
+
+    e.currentTarget.reset();
+    compressedWallPhoto = '';
+    const prev = document.getElementById('wallPhotoPreview');
+    if (prev) prev.style.display = 'none';
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✨ 立即發布到瀑布牆'; }
+
+    modal.classList.remove('open');
+    modal.style.display = '';
+    if (typeof updateMePageStats === 'function') updateMePageStats();
+    if (typeof renderMeTabContent === 'function') renderMeTabContent();
+    alert('🎉 發布成功！已同步登上「✨ 瀑布」靈感牆！');
+  });
+})();
