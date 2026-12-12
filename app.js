@@ -1953,3 +1953,112 @@ window.switchMainView = function(mode) {
     }
   }, true); // 使用 capture 捕獲階段，優先於任何舊程式碼攔截
 })();
+
+// ===== 從 Supabase wall_posts 讀取貼文並同步顯示於「✨ 瀑布」與「👤 我的」 =====
+(function syncWallPostsEverywhere() {
+  window.cloudWallPosts = window.cloudWallPosts || [];
+
+  // 1. 從 Supabase 讀取所有人的瀑布貼文
+  async function fetchCloudWallPosts() {
+    if (!sb) return;
+    const { data, error } = await sb
+      .from('wall_posts')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!error && Array.isArray(data)) {
+      window.cloudWallPosts = data.map(r => ({
+        id: r.id,
+        userId: r.user_id || 'guest-local',
+        authorName: r.author_name || '感性旅人',
+        title: r.title || '街角光影',
+        theme: r.theme || 'daily',
+        location: r.location || '',
+        note: r.note || '',
+        photo: r.photo || '',
+        likes: r.likes || 0,
+        createdAt: r.created_at
+      }));
+      renderAllWallViews();
+    }
+  }
+
+  // 2. 同時更新「✨ 瀑布」與「👤 我的 ➔ 筆記 / 統計數字」
+  function renderAllWallViews() {
+    const posts = window.cloudWallPosts || [];
+
+    // (A) 渲染「✨ 瀑布」靈感牆
+    const wallGrid = document.getElementById('wallMasonry');
+    if (wallGrid && posts.length) {
+      const postCardsHtml = posts.map(p => `
+        <article class="wall-card" data-post-id="${p.id}" style="break-inside:avoid;margin-bottom:12px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.06);">
+          ${p.photo ? `<img src="${p.photo}" loading="lazy" alt="${p.title}" style="width:100%;display:block;object-fit:cover;">` : ''}
+          <div class="wall-card-info" style="padding:10px 12px;">
+            <strong style="display:block;font-size:14px;color:#292826;">${p.title}</strong>
+            ${p.note ? `<p style="font-size:12px;color:#5C5346;margin:4px 0 6px;line-height:1.4;">${p.note}</p>` : ''}
+            <div class="wall-card-meta" style="display:flex;justify-content:space-between;font-size:11px;color:#7A7165;">
+              <span>@${p.authorName}${p.location ? ' · ' + p.location : ''}</span>
+              <span>🤍 ${p.likes || 0}</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      // 將雲端獨立貼文顯示在瀑布牆最上方（保留原本的景點卡片在下方）
+      const existingCustom = wallGrid.querySelector('#cloudWallPostSection');
+      if (existingCustom) {
+        existingCustom.innerHTML = postCardsHtml;
+      } else {
+        const wrapper = document.createElement('div');
+        wrapper.id = 'cloudWallPostSection';
+        wrapper.style.display = 'contents';
+        wrapper.innerHTML = postCardsHtml;
+        wallGrid.prepend(wrapper);
+      }
+    }
+
+    // (B) 更新「👤 我的」頁面的「發布筆記」數字與列表
+    const myPosts = currentUser
+      ? posts.filter(p => p.userId === currentUser.id)
+      : posts; // 訪客探索模式顯示目前本機/雲端最新發表的筆記
+
+    // 更新「發布筆記」統計數字（尋找畫面上寫著「發布筆記」的統計格）
+    document.querySelectorAll('#mePage *').forEach(el => {
+      if (el.children.length === 0 && el.textContent.trim() === '發布筆記') {
+        const numEl = el.parentElement?.querySelector('strong, b, .stat-num, div:first-child');
+        if (numEl && numEl !== el) numEl.textContent = String(myPosts.length);
+      }
+    });
+
+    // 渲染「筆記」分頁下的貼文卡片
+    const meListBox = document.getElementById('meTabContent') || document.getElementById('meNotesList');
+    const activeTab = document.querySelector('#mePage .active')?.textContent || '';
+    if (meListBox && (!activeTab || activeTab.includes('筆記'))) {
+      if (myPosts.length) {
+        meListBox.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px;">
+            ${myPosts.map(p => `
+              <div style="border-radius:12px;overflow:hidden;background:#fff;border:1px solid #EAE4DA;">
+                ${p.photo ? `<img src="${p.photo}" style="width:100%;height:130px;object-fit:cover;display:block;">` : ''}
+                <div style="padding:8px 10px;">
+                  <strong style="font-size:13px;display:block;color:#292826;">${p.title}</strong>
+                  <span style="font-size:11px;color:#7A7165;">${p.location || '台灣街角'}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+    }
+  }
+
+  // 3. 暴露全域重新整理函式（讓剛發布完貼文時也能立刻呼叫重抓）
+  window.refreshCloudWallPosts = fetchCloudWallPosts;
+
+  // 網頁載入後立即抓取一次，並監聽切到「瀑布」或「我的」分頁時自動同步
+  fetchCloudWallPosts();
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-view="wall"], [data-view="me"], .view-tab')) {
+      setTimeout(renderAllWallViews, 60);
+    }
+  });
+})();
