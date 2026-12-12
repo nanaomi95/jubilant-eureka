@@ -11,20 +11,22 @@
 
 <body>
   <!-- 畫面最上方：三頁導覽列（地圖 / 瀑布 / 我的）＋ 僅在地圖分頁顯示的搜尋地名框 -->
-  <header class="top-nav-wrap">
-    <nav class="view-switcher" id="viewSwitcher">
-      <button type="button" class="view-tab active" data-view="map">🗺️ 地圖</button>
-      <button type="button" class="view-tab" data-view="wall">✨ 瀑布</button>
-      <button type="button" class="view-tab" data-view="me">👤 我的</button>
-    </nav>
+  <!-- 畫面最上方正中央：統一三頁導覽膠囊（地圖 / 瀑布 / 我的） -->
+  <nav class="view-switcher" id="viewSwitcher">
+    <button type="button" class="view-tab active" data-view="map">🗺️ 地圖</button>
+    <button type="button" class="view-tab" data-view="wall">✨ 瀑布</button>
+    <button type="button" class="view-tab" data-view="me">👤 我的</button>
+  </nav>
 
+  <!-- 僅在「🗺️ 地圖」分頁出現，且固定在原本左上角位置的搜尋框 -->
+  <div class="search-wrap" id="mapSearchWrap">
     <form class="search-box" id="placeSearchForm">
       <button id="menuButton" class="menu-button" type="button" title="篩選與工具">☰</button>
       <input id="placeSearchInput" type="search" placeholder="搜尋地名或街角" aria-label="搜尋地名">
       <button class="search-submit" type="submit" aria-label="搜尋">⌕</button>
     </form>
-  </header>
-
+  </div>
+  
   <!-- 電腦版左側極簡快捷列 -->
   <nav class="left-rail" id="leftRail">
     <button class="rail-btn" id="railMenuBtn" type="button" title="篩選與工具">☰</button>
@@ -49,46 +51,87 @@
     <div class="wall-masonry" id="wallMasonry"></div>
   </section>
 
-  <!-- 分頁三：我的（個人主頁、發布瀑布貼文、收藏與點數） -->
+ <!-- 分頁三：我的（小紅書個人檔案 + 數據統計 + 筆記/清單/讚過分頁 + 作品集） -->
   <section class="page-view me-page" id="mePage" hidden>
     <div class="me-container">
-      <div class="me-profile-card">
-        <div class="me-profile-top">
-          <span class="account-avatar me-avatar" id="meAvatar">訪</span>
-          <div style="flex:1;">
-            <strong id="meName" style="font-size:18px;display:block;">訪客探索模式</strong>
-            <div class="account-subtitle" id="meSub">登入後可發布瀑布貼文與跨裝置同步</div>
-          </div>
-          <button id="meAuthBtn" class="me-auth-btn" type="button">登入 / 註冊</button>
+      <!-- 頂部工具列：左側三條槓選單 + 右側編輯主頁/設定 -->
+      <div class="me-top-bar">
+        <button type="button" class="me-icon-btn" id="meMenuBtn" title="更多工具">☰</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="me-pill-action" id="meEditBioBtn">✎ 編輯簽名</button>
+          <button type="button" class="me-pill-action" id="meAuthBtn">登入 / 註冊</button>
         </div>
-
-        <div class="me-stats-row">
-          <div class="me-stat-box" id="meAchievementsBtn">
-            <strong id="mePoints">🔒 未解鎖</strong>
-            <span id="meLevel">登入累積點數</span>
-          </div>
-          <div class="me-stat-box" id="meSavedMapBtn">
-            <strong id="meSavedCount">0</strong>
-            <span>🗺️ 收藏地圖街角</span>
-          </div>
-          <div class="me-stat-box" id="meLikedWallBtn">
-            <strong id="meLikedCount">0</strong>
-            <span>♥ 喜歡瀑布貼文</span>
-          </div>
-        </div>
-
-        <button type="button" class="me-publish-btn" id="openPublishPostBtn">
-          ✍️ 發布新貼文到「✨ 瀑布」
-        </button>
       </div>
 
-      <div class="me-section-head">
-        <h3>📸 我發布的瀑布貼文</h3>
+      <!-- 大頭像 + 暱稱 + ID -->
+      <div class="me-header-profile">
+        <span class="account-avatar me-avatar-lg" id="meAvatar">訪</span>
+        <div>
+          <h2 id="meName" style="margin:0 0 4px;font-size:21px;">訪客探索模式</h2>
+          <div id="meHandle" style="font-size:12px;color:#7A7165;">感性編號：未登入 · 登入同步雲端</div>
+        </div>
       </div>
-      <div class="wall-masonry" id="myPostsGrid"></div>
+
+      <!-- 個性簽名 -->
+      <p id="meBio" class="me-bio">像風一樣，收集城市角落的光影與故事 ✨</p>
+
+      <!-- 數據統計列（模仿小紅書：發布數 / 收藏街角 / 獲讚與收藏） -->
+      <div class="me-metrics">
+        <div class="me-metric-item" data-me-tab-jump="posts">
+          <strong id="mePostsCount">0</strong>
+          <span>發布筆記</span>
+        </div>
+        <div class="me-metric-item" data-me-tab-jump="boards">
+          <strong id="meSavedCount">0</strong>
+          <span>收藏清單</span>
+        </div>
+        <div class="me-metric-item" data-me-tab-jump="likes">
+          <strong id="meLikedCount">0</strong>
+          <span>讚過靈感</span>
+        </div>
+        <div class="me-metric-item" id="mePointsBox" style="margin-left:auto;">
+          <strong id="mePoints">0 Pts</strong>
+          <span id="meLevel">街角路人</span>
+        </div>
+      </div>
+
+      <!-- 三大功能快捷卡（模仿小紅書中間三格：瀏覽紀錄 / 許願公投 / 盲盒探索） -->
+      <div class="me-quick-cards">
+        <div class="me-qcard" id="meRecentCard">
+          <strong>🕒 瀏覽紀錄</strong>
+          <span>看過的街角</span>
+        </div>
+        <div class="me-qcard" id="mePollCard">
+          <strong>🗳️ 許願公投</strong>
+          <span>參與新功能</span>
+        </div>
+        <div class="me-qcard" id="meBlindboxCard">
+          <strong>🦋 感性盲盒</strong>
+          <span>抽取散步線索</span>
+        </div>
+      </div>
+
+      <!-- 發布新貼文引導橫幅 -->
+      <div class="me-publish-banner">
+        <div>
+          <strong style="font-size:14px;display:block;">分享你的感性街拍</strong>
+          <span style="font-size:12px;color:#7A7165;">發布後將同步登上「✨ 瀑布」靈感牆</span>
+        </div>
+        <button type="button" class="me-go-publish" id="openPublishPostBtn">＋ 去發布</button>
+      </div>
+
+      <!-- 分頁切換標籤（筆記 / 收藏圖版 / 讚過） -->
+      <div class="me-sub-tabs" id="meSubTabs">
+        <button type="button" class="me-sub-tab active" data-me-tab="posts">筆記</button>
+        <button type="button" class="me-sub-tab" data-me-tab="boards">收藏清單</button>
+        <button type="button" class="me-sub-tab" data-me-tab="likes">讚過</button>
+      </div>
+
+      <!-- 動態內容展示區 -->
+      <div id="meTabContent"></div>
     </div>
   </section>
-
+  
   <!-- 發布瀑布貼文彈窗 -->
   <div class="modal" id="publishPostModal">
     <div class="modal-card" style="max-width:460px;">
