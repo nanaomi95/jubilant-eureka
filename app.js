@@ -707,6 +707,10 @@ function updateLight() {
 modalDate?.addEventListener('input', updateLight);
 modalTime?.addEventListener('input', updateLight);
 document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
+document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
+lightModal?.addEventListener('click', e => {
+  if (e.target === lightModal) lightModal.classList.remove('open');
+});
 
 function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); pushUserProfile();}
 function levelFor(p) { return p >= 500 ? '光影收藏家' : p >= 200 ? '街角詩人' : p >= 80 ? '感性觀察者' : '街角路人'; }
