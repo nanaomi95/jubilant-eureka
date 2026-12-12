@@ -183,6 +183,7 @@ try { recentIds = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch 
 function saveListsData() {
   localStorage.setItem(LISTS_KEY, JSON.stringify(userLists));
   renderLeftRailLists();
+  pushUserProfile();
 }
 
 function renderLeftRailLists() {
@@ -355,6 +356,7 @@ async function init() {
     defaults = FALLBACK_SPOTS.map(s => ({ ...s, shadowType: 'open' }));
   }
   renderMarkers();
+  loadCloudSpots();
   updateHiddenButton();
   updateProgressUI();
 }
@@ -670,7 +672,7 @@ modalDate?.addEventListener('input', updateLight);
 modalTime?.addEventListener('input', updateLight);
 document.getElementById('closeLight')?.addEventListener('click', () => lightModal?.classList.remove('open'));
 
-function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); }
+function saveProgress() { localStorage.setItem(PROGRESS, JSON.stringify(progress)); pushUserProfile();}
 function levelFor(p) { return p >= 500 ? '光影收藏家' : p >= 200 ? '街角詩人' : p >= 80 ? '感性觀察者' : '街角路人'; }
 function updateProgressUI() {
   const ptsEl = document.getElementById('pointsValue'), lvlEl = document.getElementById('levelTitle');
@@ -827,6 +829,7 @@ function updateAccountUI(user) {
     if (subEl) subEl.textContent = user.email;
     if (avatarEl) avatarEl.textContent = displayName.charAt(0).toUpperCase();
     if (openBtn) openBtn.textContent = '登出帳號';
+    syncUserProfile(user);
   } else {
     if (nameEl) nameEl.textContent = '訪客探索模式';
     if (subEl) subEl.textContent = '免登入即可使用';
@@ -909,7 +912,133 @@ function initAuth() {
 // 啟動初始化
 renderLeftRailLists();
 init();
+// ===== Supabase 雲端全套同步（景點、照片、點數與清單） =====
+function makeSpotId() {
+  const raw = currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || 'guest';
+  const safeUser = raw.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+  return `spot-${safeUser}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+// 1. 從雲端載入所有人共享的景點（與 spots.json 合併）
+async function loadCloudSpots() {
+  if (!sb) return;
+  const { data } = await sb.from('spots').select('*').eq('status', 'approved').order('created_at', { ascending: false });
+  if (data && data.length) {
+    const cloudList = data.map(r => ({
+      id: r.id, name: r.name, country: r.country, city: r.city, theme: r.theme,
+      flowerColor: r.flower_color, season: r.season, goldenTime: r.golden_time,
+      note: r.note, lat: r.lat, lng: r.lng, photos: r.photos || [], photo: r.photos?.[0] || '',
+      shadowType: r.shadow_type || 'open', author: r.author_name
+    }));
+    const existingIds = new Set(defaults.map(d => d.id));
+    defaults = [...cloudList.filter(c => !existingIds.has(c.id)), ...defaults];
+    renderMarkers();
+    if (typeof renderInspirationWall === 'function') renderInspirationWall();
+  }
+}
+
+// 2. 登入後自動同步雲端點數、徽章與自訂清單
+async function syncUserProfile(user) {
+  if (!sb || !user) return;
+  const { data } = await sb.from('user_profiles').select('*').eq('user_id', user.id).single();
+  if (data) {
+    progress = { points: data.points || 0, badges: data.badges || {} };
+    saveProgress();
+    updateProgressUI();
+    if (Array.isArray(data.lists) && data.lists.length) {
+      userLists = data.lists;
+      saveListsData();
+    }
+  } else {
+    await sb.from('user_profiles').upsert({
+      user_id: user.id,
+      nickname: user.user_metadata?.nickname || user.email?.split('@')[0],
+      points: progress.points || 0,
+      badges: progress.badges || {},
+      lists: userLists
+    });
+  }
+}
+
+// 3. 將最新點數與清單寫回雲端
+async function pushUserProfile() {
+  if (!sb || !currentUser) return;
+  await sb.from('user_profiles').upsert({
+    user_id: currentUser.id,
+    points: progress.points || 0,
+    badges: progress.badges || {},
+    lists: userLists,
+    updated_at: new Date().toISOString()
+  });
+}
+
+// 4. 上傳壓縮後的 Base64 照片到 Supabase Storage 並取得公開網址
+async function uploadPhotoToCloud(dataUrl, spotId) {
+  if (!sb) return dataUrl;
+  try {
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    const path = `${spotId}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+    const { error } = await sb.storage.from('spot-photos').upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) return dataUrl;
+    const { data } = sb.storage.from('spot-photos').getPublicUrl(path);
+    return data.publicUrl;
+  } catch { return dataUrl; }
+}
 initAuth();
+// ===== 地圖 ↔ 靈感牆切換與渲染 =====
+const THEME_ICON = { flower: '🌸', street: '🍜', night: '🌙', daily: '☀️', partner: '☕' };
+
+function renderInspirationWall() {
+  const grid = document.getElementById('wallMasonry');
+  if (!grid) return;
+  const list = filtered();
+  grid.innerHTML = list.map(s => {
+    const photo = getSnapPhotos(s)[0];
+    return `
+      <article class="wall-card" data-wall-spot="${s.id}">
+        ${photo
+          ? `<img src="${photo}" loading="lazy" alt="${s.name}">`
+          : `<div class="wall-card-placeholder">${THEME_ICON[s.theme] || '☀️'}</div>`}
+        <div class="wall-card-info">
+          <strong>${s.name}</strong>
+          <div class="wall-card-meta">
+            <span>${s.city || s.country || '台灣街角'}</span>
+            <span>${s.goldenTime || ''}</span>
+          </div>
+        </div>
+      </article>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-wall-spot]').forEach(cardEl => {
+    cardEl.onclick = () => {
+      const target = visible().find(x => x.id === cardEl.dataset.wallSpot);
+      switchMainView('map');
+      if (target) {
+        map.flyTo([target.lat, target.lng], 15, { duration: 0.8 });
+        openSpotSheet(target);
+      }
+    };
+  });
+}
+
+function switchMainView(mode) {
+  const wall = document.getElementById('inspirationWall');
+  document.querySelectorAll('#viewSwitcher .view-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === mode);
+  });
+  if (mode === 'wall') {
+    renderInspirationWall();
+    wall?.removeAttribute('hidden');
+  } else {
+    wall?.setAttribute('hidden', '');
+    setTimeout(() => map.invalidateSize(), 100);
+  }
+}
+
+document.querySelectorAll('#viewSwitcher .view-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchMainView(btn.dataset.view));
+});
 
 // 手機手指往下滑動收起底部卡片
 (function enableSheetSwipe() {
