@@ -1077,3 +1077,250 @@ document.querySelectorAll('#viewSwitcher .view-tab').forEach(btn => {
     startY = 0;
   }, { passive: true });
 })();
+
+// ===== 🦋 大藍閃蝶隨機盲盒系統（單人／雙人＋每日限抽2次＋玩家投稿＋管理員審核）=====
+const ADMIN_EMAIL = '你的管理員EMAIL'; // 改成你的登入信箱即可開啟審核箱
+const BLINDBOX_LIMIT_KEY = 'morpho-blindbox-daily-v1';
+
+// 內建保底任務（離線或資料庫尚無資料時使用）
+const FALLBACK_TASKS = [
+  {
+    id: 'fb-1', mode: 'solo', title: '紅磚牆下的四點二十分',
+    clue_text: '午後 4:20 去這面紅磚九重葛牆下聽完一首歌，看陽光穿過葉縫的影子，再去轉角喝杯冰紅茶。',
+    spot_name: '審計新村紅磚花牆', lat: 24.1449, lng: 120.6626, best_time: '16:00 - 17:00'
+  },
+  {
+    id: 'fb-2', mode: 'duo', title: '夕陽巷口雙人會合處方',
+    clue_text: '【旅人 A 任務】去買兩杯古早味紅茶，16:45 帶著飲料到紅磚花牆下會合！',
+    duo_clue_b: '【旅人 B 任務】去買一份熱雞蛋糕，16:45 到紅磚花牆下跟拿紅茶的 A 會合！',
+    spot_name: '審計新村 × 模範市場', lat: 24.1465, lng: 120.6635, best_time: '16:30 - 17:30'
+  }
+];
+
+function getDailyDrawState() {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  try {
+    const data = JSON.parse(localStorage.getItem(BLINDBOX_LIMIT_KEY) || '{}');
+    if (data.date === todayStr) return data;
+  } catch {}
+  return { date: todayStr, count: 0, unlockedIds: [] };
+}
+
+function saveDailyDrawState(state) {
+  localStorage.setItem(BLINDBOX_LIMIT_KEY, JSON.stringify(state));
+}
+
+// 偵測網址是否帶有雙人盲盒邀請參數 (?duo=任務ID)
+function checkDuoInviteLink() {
+  const params = new URLSearchParams(window.location.search);
+  const duoId = params.get('duo');
+  if (!duoId) return;
+  setTimeout(() => openBlindboxDrawer(duoId), 800);
+}
+
+async function openBlindboxDrawer(forcedDuoTaskId = null) {
+  const sheet = document.getElementById('spotSheet');
+  const content = document.getElementById('spotSheetContent');
+  if (!sheet || !content) return;
+
+  const state = getDailyDrawState();
+  const remaining = Math.max(0, 2 - state.count);
+  const isAdmin = currentUser && currentUser.email === ADMIN_EMAIL;
+
+  content.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h2 style="margin:0;">🦋 大藍閃蝶・感性盲盒</h2>
+      <span style="font-size:12px;background:#E0F2FE;color:#0369A1;padding:4px 10px;border-radius:999px;font-weight:700;">今日免費剩餘 ${remaining}/2 次</span>
+    </div>
+    <p style="font-size:13px;color:#5C5346;margin-bottom:14px;">不知道去哪裡拍照散步？讓蝴蝶為你抽取一張神秘街角處方箋。</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <button id="drawSoloBtn" type="button" style="padding:14px 10px;border:0;border-radius:14px;background:#1A56DB;color:#fff;font-weight:700;cursor:pointer;">
+        🧍 單人療癒盲盒<br><small style="font-weight:400;opacity:.85;">一人散步處方</small>
+      </button>
+      <button id="drawDuoBtn" type="button" style="padding:14px 10px;border:0;border-radius:14px;background:#0F172A;color:#38BDF8;font-weight:700;cursor:pointer;">
+        👯 雙人約會盲盒<br><small style="font-weight:400;color:#cbd5e1;">各拿一半線索會合</small>
+      </button>
+    </div>
+
+    <div id="blindboxResultArea"></div>
+
+    <div style="display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid #E5DFD3;">
+      <button id="openSubmitTaskBtn" type="button" style="flex:1;padding:10px;border:1px solid #1A56DB;border-radius:10px;background:#F0F7FF;color:#1A56DB;font-weight:700;cursor:pointer;">
+        ✍️ 投稿新任務進盲盒池（審核過 +50 Pts）
+      </button>
+      ${isAdmin ? `<button id="openAdminReviewBtn" type="button" style="padding:10px 12px;border:0;border-radius:10px;background:#be123c;color:#fff;font-weight:700;cursor:pointer;">🦋 審核箱</button>` : ''}
+    </div>
+  `;
+  sheet.classList.add('open');
+
+  content.querySelector('#drawSoloBtn').onclick = () => drawBlindboxTask('solo');
+  content.querySelector('#drawDuoBtn').onclick = () => drawBlindboxTask('duo');
+  content.querySelector('#openSubmitTaskBtn').onclick = renderSubmitTaskForm;
+  if (isAdmin) content.querySelector('#openAdminReviewBtn').onclick = renderAdminReviewPanel;
+
+  if (forcedDuoTaskId) {
+    drawBlindboxTask('duo', forcedDuoTaskId, true);
+  }
+}
+
+async function drawBlindboxTask(mode, specificId = null, isPartnerB = false) {
+  const area = document.getElementById('blindboxResultArea');
+  if (!area) return;
+  const state = getDailyDrawState();
+
+  if (!isPartnerB && state.count >= 2) {
+    area.innerHTML = `
+      <div style="padding:16px;border-radius:14px;background:#FFF7ED;border:1px solid #FDBA74;text-align:center;">
+        <strong>🔒 今日免費 2 次盲盒額度已用完</strong>
+        <p style="font-size:13px;color:#7C2D12;margin:8px 0;">想無限次重抽＋直接解鎖所有迷霧座標與同款濾鏡嗎？</p>
+        <button type="button" onclick="alert('VIP 解鎖串接位：可連接你的收款連結或輸入測試碼 MORPHO888 立即解鎖！')" style="padding:10px 18px;border:0;border-radius:999px;background:#1A56DB;color:#fff;font-weight:700;cursor:pointer;">
+          ✨ NT$ 60 永久解鎖無限盲盒
+        </button>
+      </div>`;
+    return;
+  }
+
+  area.innerHTML = `<p style="text-align:center;color:#1A56DB;">🦋 大藍閃蝶正在為你感應附近街角...</p>`;
+
+  let pool = [];
+  if (sb) {
+    let query = sb.from('blindbox_tasks').select('*').eq('status', 'approved');
+    if (specificId) query = query.eq('id', specificId);
+    else query = query.eq('mode', mode);
+    const { data } = await query;
+    if (data && data.length) pool = data;
+  }
+  if (!pool.length) pool = FALLBACK_TASKS.filter(t => t.mode === mode);
+
+  const task = pool[Math.floor(Math.random() * pool.length)];
+
+  if (!isPartnerB) {
+    state.count += 1;
+    saveDailyDrawState(state);
+  }
+
+  const isRevealed = state.unlockedIds.includes(task.id);
+  const clueToShow = (mode === 'duo' && isPartnerB && task.duo_clue_b) ? task.duo_clue_b : task.clue_text;
+  const shareUrl = `${window.location.origin}${window.location.pathname}?duo=${task.id}`;
+
+  area.innerHTML = `
+    <div style="padding:16px;border-radius:16px;background:#0B132B;color:#F8FAFC;box-shadow:0 8px 24px rgba(15,23,42,.25);">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#38BDF8;margin-bottom:6px;">
+        <span>${mode === 'duo' ? (isPartnerB ? '👯 雙人任務・旅人 B 專屬線索' : '👯 雙人任務・旅人 A 專屬線索') : '🧍 單人神秘處方箋'}</span>
+        <span>黃金時段：${task.best_time || '午後'}</span>
+      </div>
+      <h3 style="margin:0 0 8px;color:#fff;font-size:18px;">「${task.title}」</h3>
+      ${task.photo_url ? `<img src="${task.photo_url}" style="width:100%;height:160px;object-fit:cover;border-radius:10px;margin-bottom:10px;">` : ''}
+      <p style="font-size:14px;line-height:1.6;color:#E2E8F0;background:rgba(255,255,255,.08);padding:12px;border-radius:10px;">${clueToShow}</p>
+
+      ${mode === 'duo' && !isPartnerB ? `
+        <div style="margin:10px 0;padding:10px;border-radius:10px;background:rgba(56,189,248,.15);font-size:12px;">
+          💌 把這條專屬配對連結傳給你的約會對象，對方打開會看到另一半線索：<br>
+          <button type="button" id="copyDuoLinkBtn" style="margin-top:6px;padding:6px 12px;border:0;border-radius:999px;background:#38BDF8;color:#0F172A;font-weight:700;cursor:pointer;">複製雙人邀請連結</button>
+        </div>` : ''}
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="revealFogBtn" style="flex:1;padding:10px;border:0;border-radius:10px;background:#1A56DB;color:#fff;font-weight:700;cursor:pointer;">
+          ${isRevealed ? `📍 已解鎖：${task.spot_name}` : '🌫️ 抵達現場／吹散迷霧看精準地標'}
+        </button>
+        <button type="button" id="completeTaskBtn" style="padding:10px 14px;border:1px solid #38BDF8;border-radius:10px;background:transparent;color:#38BDF8;font-weight:700;cursor:pointer;">
+          ✅ 完成打卡 (+30 Pts)
+        </button>
+      </div>
+    </div>`;
+
+  area.querySelector('#copyDuoLinkBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(shareUrl);
+    alert('已複製雙人邀請連結！快貼到 LINE 傳給對方吧');
+  });
+
+  area.querySelector('#revealFogBtn')?.addEventListener('click', () => {
+    if (!state.unlockedIds.includes(task.id)) {
+      state.unlockedIds.push(task.id);
+      saveDailyDrawState(state);
+    }
+    map.flyTo([task.lat, task.lng], 16);
+    alert(`✨ 迷霧已吹散！\n目標地點：${task.spot_name}\n已為你把地圖移動到該街角附近！`);
+    drawBlindboxTask(mode, task.id, isPartnerB);
+  });
+
+  area.querySelector('#completeTaskBtn')?.addEventListener('click', () => {
+    unlockAchievement('morpho_explorer', '大藍閃蝶追尋者', `完成盲盒「${task.title}」`, 30);
+    alert('🎉 恭喜完成今日感性盲盒任務！感性點數 +30 Pts');
+  });
+}
+
+// 玩家投稿任務表單（進入 pending 待你審核）
+function renderSubmitTaskForm() {
+  const area = document.getElementById('blindboxResultArea');
+  if (!area) return;
+  area.innerHTML = `
+    <form id="submitBlindboxForm" style="margin-top:12px;padding:14px;border-radius:14px;background:#F8FAFC;border:1px solid #CBD5E1;display:flex;flex-direction:column;gap:8px;">
+      <strong>✍️ 設計一張盲盒任務給陌生旅人</strong>
+      <small style="color:#64748B;">送出後將由管理員審核安全與氛圍，通過後立即上架並贈送 +50 感性點數！</small>
+      <select name="mode" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;">
+        <option value="solo">🧍 單人盲盒任務</option>
+        <option value="duo">👯 雙人約會會合任務</option>
+      </select>
+      <input name="title" required placeholder="任務標題（例：轉角紅磚牆的四點半）" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;">
+      <input name="spot_name" required placeholder="實際地點名稱（迷霧吹散後才顯示）" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;">
+      <textarea name="clue_text" required placeholder="浪漫迷霧線索（給旅人 A 的指令，請勿直接寫出完整門牌）" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;"></textarea>
+      <textarea name="duo_clue_b" placeholder="（選填）若為雙人任務，寫給旅人 B 的另一半線索" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;"></textarea>
+      <input name="best_time" placeholder="建議時段（例：16:00 - 17:30）" style="padding:8px;border-radius:8px;border:1px solid #CBD5E1;">
+      <button type="submit" style="padding:10px;border:0;border-radius:10px;background:#1A56DB;color:#fff;font-weight:700;cursor:pointer;">送出任務等待審核</button>
+    </form>`;
+
+  area.querySelector('#submitBlindboxForm').onsubmit = async e => {
+    e.preventDefault();
+    if (!sb) return alert('請先確認 Supabase 連線');
+    const fd = new FormData(e.currentTarget);
+    const center = map.getCenter();
+    const { error } = await sb.from('blindbox_tasks').insert({
+      user_id: currentUser?.id || null,
+      author_name: currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
+      mode: fd.get('mode'),
+      title: fd.get('title'),
+      spot_name: fd.get('spot_name'),
+      clue_text: fd.get('clue_text'),
+      duo_clue_b: fd.get('duo_clue_b') || null,
+      best_time: fd.get('best_time') || '16:00 - 17:30',
+      lat: center.lat,
+      lng: center.lng,
+      status: 'pending'
+    });
+    if (error) return alert('投稿失敗：' + error.message);
+    area.innerHTML = `<div style="padding:14px;border-radius:12px;background:#ECFDF5;color:#065F46;font-weight:700;">✅ 投稿已送出！管理員審核通過後就會放進全台灣盲盒池！</div>`;
+  };
+}
+
+// 管理員專屬審核箱
+async function renderAdminReviewPanel() {
+  const area = document.getElementById('blindboxResultArea');
+  if (!area || !sb) return;
+  area.innerHTML = `<p>載入待審核投稿中...</p>`;
+  const { data } = await sb.from('blindbox_tasks').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+  if (!data || !data.length) {
+    area.innerHTML = `<p style="padding:12px;background:#F1F5F9;border-radius:10px;">🎉 目前沒有待審核的盲盒投稿！</p>`;
+    return;
+  }
+  area.innerHTML = data.map(t => `
+    <div style="margin-top:10px;padding:12px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;">
+      <strong>${t.title}</strong>（實際地點：${t.spot_name}）<br>
+      <small>投稿人：${t.author_name} ｜ 模式：${t.mode}</small>
+      <p style="font-size:13px;margin:6px 0;">${t.clue_text}</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="reviewTask('${t.id}','approved')" style="padding:6px 12px;border:0;border-radius:8px;background:#16a34a;color:#fff;cursor:pointer;">✅ 核准上架</button>
+        <button type="button" onclick="reviewTask('${t.id}','rejected')" style="padding:6px 12px;border:0;border-radius:8px;background:#dc2626;color:#fff;cursor:pointer;">❌ 退回</button>
+      </div>
+    </div>`).join('');
+}
+
+window.reviewTask = async function(id, status) {
+  if (!sb) return;
+  await sb.from('blindbox_tasks').update({ status }).eq('id', id);
+  renderAdminReviewPanel();
+};
+
+document.getElementById('blindboxBtn')?.addEventListener('click', () => openBlindboxDrawer());
+checkDuoInviteLink();
