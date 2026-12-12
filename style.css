@@ -821,3 +821,7 @@ body {
 .wall-card-info { padding: 10px 12px; }
 .wall-card-info strong { display: block; font-size: 14px; margin-bottom: 4px; }
 .wall-card-meta { font-size: 11px; color: #7A7165; display: flex; justify-content: space-between; }
+
+/* 讓「紀錄街角」面板打開時，左側空白處也能點選關閉 */
+.record-panel.open ~ .sheet-backdrop,
+.sheet-backdrop.record-mode { z-index: 1375 !important; display: block !important; }
