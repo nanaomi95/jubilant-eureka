@@ -1324,3 +1324,133 @@ window.reviewTask = async function(id, status) {
 
 document.getElementById('blindboxBtn')?.addEventListener('click', () => openBlindboxDrawer());
 checkDuoInviteLink();
+
+// ===== 🗳️ 街角許願公投所 ＋ 開發者秘密意見箱 =====
+const VOTED_POLLS_KEY = 'morpho-voted-polls-v1';
+const FALLBACK_POLLS = [
+  { id: 'p1', title: '🍎 加入 Apple / Google 一鍵快速登入', description: '手機點一下直接同步清單與盲盒紀錄。', status: 'voting', votes: 12 },
+  { id: 'p2', title: '🎞️ 底片打卡明信片產生器', description: '自動印上經緯度、太陽仰角與復古邊框。', status: 'building', votes: 19 },
+  { id: 'p3', title: '🍜 深夜老宅與牛肉麵主題地圖', description: '收錄晚上 9 點後還亮著暖燈的台味宵夜。', status: 'voting', votes: 8 }
+];
+
+function getVotedPollIds() {
+  try { return JSON.parse(localStorage.getItem(VOTED_POLLS_KEY) || '[]'); } catch { return []; }
+}
+
+async function openPollDrawer() {
+  closeSidebar();
+  const sheet = document.getElementById('spotSheet');
+  const content = document.getElementById('spotSheetContent');
+  if (!sheet || !content) return;
+
+  const isAdmin = typeof ADMIN_EMAIL !== 'undefined' && currentUser && currentUser.email === ADMIN_EMAIL;
+  content.innerHTML = `<p style="text-align:center;color:#1A56DB;">🗳️ 正在載入街角公投提案...</p>`;
+  sheet.classList.add('open');
+
+  let polls = [];
+  if (sb) {
+    const { data } = await sb.from('feature_polls').select('*').order('votes', { ascending: false });
+    if (data && data.length) polls = data;
+  }
+  if (!polls.length) polls = FALLBACK_POLLS;
+
+  const votedIds = getVotedPollIds();
+  const statusBadge = {
+    voting: '<span style="background:#E0F2FE;color:#0369A1;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">🗳️ 投票中</span>',
+    building: '<span style="background:#FEF3C7;color:#B45309;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">🚧 開發施工中</span>',
+    done: '<span style="background:#DCFCE7;color:#15803D;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">✨ 已實現</span>'
+  };
+
+  content.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <h2 style="margin:0;">🗳️ 街角許願公投所</h2>
+      ${isAdmin ? `<button type="button" id="viewSecretWishesBtn" style="padding:6px 12px;border:0;border-radius:999px;background:#0F172A;color:#38BDF8;font-size:12px;font-weight:700;cursor:pointer;">📮 查看秘密信箱</button>` : ''}
+    </div>
+    <p style="font-size:13px;color:#5C5346;margin-bottom:14px;">幫你最期待的新功能按讚附議，決定地圖下一個進化的方向！</p>
+
+    <div id="pollListArea" style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;">
+      ${polls.map(p => {
+        const hasVoted = votedIds.includes(p.id);
+        return `
+          <div style="padding:12px 14px;border-radius:14px;border:1px solid #E2E8F0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div style="flex:1;">
+              <div style="margin-bottom:4px;">${statusBadge[p.status] || statusBadge.voting}</div>
+              <strong style="font-size:15px;color:#1E293B;">${p.title}</strong>
+              <p style="font-size:12px;color:#64748B;margin:4px 0 0;line-height:1.4;">${p.description}</p>
+            </div>
+            <button type="button" data-vote-id="${p.id}" data-votes="${p.votes}" ${hasVoted ? 'disabled' : ''}
+              style="min-width:74px;padding:10px 8px;border-radius:12px;border:${hasVoted ? '1px solid #CBD5E1' : '0'};background:${hasVoted ? '#F1F5F9' : '#1A56DB'};color:${hasVoted ? '#64748B' : '#fff'};font-weight:700;cursor:${hasVoted ? 'default' : 'pointer'};text-align:center;">
+              👍 ${p.votes}<br><small style="font-size:11px;">${hasVoted ? '已附議' : '＋1 附議'}</small>
+            </button>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div style="padding:14px;border-radius:16px;background:#F0F7FF;border:1px solid #BAE6FD;">
+      <strong style="color:#0369A1;">📮 偷偷許願給開發者（僅作者可見）</strong>
+      <p style="font-size:12px;color:#475569;margin:4px 0 10px;">希望增加什麼主題、或哪裡操作卡卡的？寫在這裡只有開發者看得到，送出立賺感性點數！</p>
+      <form id="secretWishForm" style="display:flex;flex-direction:column;gap:8px;">
+        <textarea name="content" required rows="3" placeholder="例：希望可以加台南安平夕陽路線、或是某個按鈕在手機上太大顆..." style="padding:10px;border-radius:10px;border:1px solid #93C5FD;font-size:13px;"></textarea>
+        <button type="submit" style="padding:10px;border:0;border-radius:10px;background:#1A56DB;color:#fff;font-weight:700;cursor:pointer;">💌 寄出秘密許願（＋30 Pts）</button>
+      </form>
+    </div>
+  `;
+
+  // 綁定投票按鈕
+  content.querySelectorAll('[data-vote-id]').forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.voteId;
+      const currentVotes = Number(btn.dataset.votes || 0);
+      const list = getVotedPollIds();
+      if (list.includes(id)) return;
+
+      list.push(id);
+      localStorage.setItem(VOTED_POLLS_KEY, JSON.stringify(list));
+      btn.disabled = true;
+      btn.innerHTML = `👍 ${currentVotes + 1}<br><small style="font-size:11px;">已附議</small>`;
+      btn.style.background = '#F1F5F9';
+      btn.style.color = '#64748B';
+
+      unlockAchievement('dreamer', '感性造夢者', '首次參與街角功能公投', 20);
+      if (sb && !id.startsWith('p')) {
+        await sb.from('feature_polls').update({ votes: currentVotes + 1 }).eq('id', id);
+      }
+    };
+  });
+
+  // 綁定秘密許願箱送出
+  content.querySelector('#secretWishForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = new FormData(e.currentTarget).get('content').trim();
+    if (!text) return;
+    if (sb) {
+      const { error } = await sb.from('secret_wishes').insert({
+        user_id: currentUser?.id || null,
+        sender_name: currentUser?.user_metadata?.nickname || currentUser?.email?.split('@')[0] || '感性旅人',
+        content: text
+      });
+      if (error) return alert('寄出失敗：' + error.message);
+    }
+    unlockAchievement('guardian', '早期守護者', '寄出秘密許願信給開發者', 30);
+    e.currentTarget.innerHTML = `<div style="padding:12px;border-radius:10px;background:#DCFCE7;color:#166534;font-weight:700;text-align:center;">💌 秘密信件已安全送達開發者信箱！感性點數 +30 Pts</div>`;
+  });
+
+  // 管理員查看秘密信箱
+  content.querySelector('#viewSecretWishesBtn')?.addEventListener('click', async () => {
+    if (!sb) return;
+    const { data } = await sb.from('secret_wishes').select('*').order('created_at', { ascending: false });
+    const listArea = document.getElementById('pollListArea');
+    if (!listArea) return;
+    listArea.innerHTML = `
+      <div style="padding:12px;border-radius:12px;background:#0F172A;color:#F8FAFC;">
+        <strong style="color:#38BDF8;">📮 管理員專屬・秘密信箱（共 ${data?.length || 0} 封）</strong>
+        ${data && data.length ? data.map(w => `
+          <div style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.08);font-size:13px;">
+            <div style="color:#94A3B8;font-size:11px;">來自：${w.sender_name} · ${new Date(w.created_at).toLocaleDateString()}</div>
+            <div style="margin-top:4px;line-height:1.5;">${w.content}</div>
+          </div>`).join('') : '<p style="font-size:13px;color:#94A3B8;margin-top:8px;">目前還沒有收到秘密信件喔！</p>'}
+      </div>`;
+  });
+}
+
+document.getElementById('sidebarPollBtn')?.addEventListener('click', openPollDrawer);
