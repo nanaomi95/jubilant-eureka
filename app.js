@@ -736,25 +736,59 @@ function unlockAchievement(key, title, text, pts) {
 }
 
 // 抽屜分頁（已儲存 / 最近瀏覽 / 成就牆）
-function openSavedDrawer() {
+function openSavedDrawer(activeTab = 'map') {
   const sheet = document.getElementById('spotSheet'), content = document.getElementById('spotSheetContent');
-  const allIds = visible().map(s => s.id);
-  content.innerHTML = `
-    <h2>🔖 已儲存的清單</h2>
-    <button class="new-list-btn" id="drawerNewListBtn" type="button">＋ 新增清單</button>
-    <div>
-      ${userLists.map(l => {
-        const validCount = l.spotIds.filter(id => allIds.includes(id)).length;
-        return `<div class="saved-list-row" data-view-list="${l.id}">
-          <div class="saved-list-icon">${l.icon}</div>
-          <div><strong>${l.name}</strong><div class="place">私人 · ${validCount} 個地點</div></div>
-        </div>`;
-      }).join('')}
-    </div>`;
+  const allSpots = visible();
+  const allIds = allSpots.map(s => s.id);
+
+  if (activeTab === 'wall') {
+    const likedSpots = wallLikedIds.map(id => allSpots.find(s => s.id === id)).filter(Boolean);
+    content.innerHTML = `
+      <h2>🔖 我的收藏</h2>
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab" data-saved-tab="map">🗺️ 地圖街角</button>
+        <button type="button" class="drawer-tab active" data-saved-tab="wall">✨ 靈感貼文 (${likedSpots.length})</button>
+      </div>
+      <div>
+        ${likedSpots.length ? likedSpots.map(s => `
+          <div class="drawer-spot-item" data-jump-wall="${s.id}">
+            <img class="drawer-spot-thumb" src="${getSnapPhotos(s)[0] || ''}" onerror="this.style.display='none'">
+            <div><strong>${s.note ? s.note.slice(0, 18) : s.name}</strong><div class="place">♥ 已按讚靈感</div></div>
+          </div>`).join('') : '<p style="color:#7A7165;font-size:13px;">還沒有收藏的靈感貼文，去靈感牆點亮愛心吧！</p>'}
+      </div>`;
+  } else {
+    content.innerHTML = `
+      <h2>🔖 我的收藏</h2>
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab active" data-saved-tab="map">🗺️ 地圖街角</button>
+        <button type="button" class="drawer-tab" data-saved-tab="wall">✨ 靈感貼文 (${wallLikedIds.length})</button>
+      </div>
+      <button class="new-list-btn" id="drawerNewListBtn" type="button">＋ 新增自訂分類清單</button>
+      <div>
+        ${userLists.map(l => {
+          const validCount = l.spotIds.filter(id => allIds.includes(id)).length;
+          return `<div class="saved-list-row" data-view-list="${l.id}">
+            <div class="saved-list-icon">${l.icon}</div>
+            <div><strong>${l.name}</strong><div class="place">${validCount} 個地點</div></div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    content.querySelector('#drawerNewListBtn')?.addEventListener('click', createNewList);
+    content.querySelectorAll('[data-view-list]').forEach(row => {
+      row.onclick = () => openSingleListDrawer(row.dataset.viewList);
+    });
+  }
+
   sheet.classList.add('open');
-  content.querySelector('#drawerNewListBtn')?.addEventListener('click', createNewList);
-  content.querySelectorAll('[data-view-list]').forEach(row => {
-    row.onclick = () => openSingleListDrawer(row.dataset.viewList);
+  document.getElementById('sheetBackdrop')?.classList.add('open');
+  content.querySelectorAll('[data-saved-tab]').forEach(tab => {
+    tab.onclick = () => openSavedDrawer(tab.dataset.savedTab);
+  });
+  content.querySelectorAll('[data-jump-wall]').forEach(item => {
+    item.onclick = () => {
+      const target = allSpots.find(x => x.id === item.dataset.jumpWall);
+      if (target) openSpotSheet(target);
+    };
   });
 }
 
@@ -1042,68 +1076,71 @@ initAuth();
 // ===== 地圖 ↔ 靈感牆切換與渲染 =====
 const THEME_ICON = { flower: '🌸', street: '🍜', night: '🌙', daily: '☀️', partner: '☕' };
 
-let currentWallTheme = 'all';
+// 加入「預設未分類收藏」資料結構（若不存在自動補上）
+  if (!userLists.some(l => l.id === 'list-default')) {
+    userLists.unshift({ id: 'list-default', name: '收藏的街角', icon: '★', spotIds: [] });
+  }
+  const customCats = userLists.filter(l => l.id !== 'list-default');
+  const isAnySaved = userLists.some(l => l.spotIds.includes(s.id));
 
-const WALL_PALETTES = {
-  flower:  { colors: ['#CE176F', '#F4E8EE', '#4E6E58'], quote: '「老磚牆探出的九重葛，最適合米白與單寧。」' },
-  daily:   { colors: ['#D99B38', '#FAF3E3', '#6E655F'], quote: '「午後四點半的斜射光，把日常變成電影。」' },
-  street:  { colors: ['#D84A32', '#2E5A44', '#F2E6D0'], quote: '「紅塑膠椅與鐵皮招牌，最不刻意修飾的台味。」' },
-  night:   { colors: ['#1E2B58', '#F2B84B', '#8FA3C4'], quote: '「日落後二十分鐘，街燈剛亮起的藍調時刻。」' },
-  partner: { colors: ['#70472F', '#EDE4D8', '#A38B73'], quote: '「轉角老宅裡的一杯手沖，給散步留白。」' }
-};
+  const saveWrap = document.createElement('div');
+  saveWrap.innerHTML = `
+    <div class="spot-save-row">
+      <button type="button" class="btn-quick-save ${isAnySaved ? 'saved' : ''}" id="quickSaveSpotBtn">
+        ${isAnySaved ? '★ 已收藏地點' : '☆ 收藏地點'}
+      </button>
+      <button type="button" class="btn-toggle-cats" id="toggleCatsBtn">▾ 加入分類清單</button>
+    </div>
+    <div class="save-cat-pills" id="spotCatDrawer" hidden style="margin-bottom:12px;">
+      ${customCats.map(l => {
+        const active = l.spotIds.includes(s.id);
+        return `<button type="button" class="cat-pill ${active ? 'active' : ''}" data-toggle-list="${l.id}">
+          ${active ? '✓ ' : '＋ '}${l.icon} ${l.name}
+        </button>`;
+      }).join('')}
+      <button type="button" class="cat-pill" id="quickNewListBtn">＋ 新分類</button>
+    </div>`;
 
-function renderInspirationWall() {
-  const grid = document.getElementById('wallMasonry');
-  if (!grid) return;
+  body.querySelector('.place')?.after(saveWrap);
 
-  const baseList = typeof filtered === 'function' ? filtered() : visible();
-  const list = currentWallTheme === 'all'
-    ? baseList
-    : baseList.filter(s => s.theme === currentWallTheme);
+  // 1. 直接點「收藏地點」：一鍵存入/取消預設收藏，不強迫分類
+  saveWrap.querySelector('#quickSaveSpotBtn')?.addEventListener('click', () => {
+    const defList = userLists.find(l => l.id === 'list-default');
+    if (isAnySaved) {
+      userLists.forEach(l => { l.spotIds = l.spotIds.filter(id => id !== s.id); });
+    } else {
+      defList.spotIds.unshift(s.id);
+    }
+    saveListsData();
+    openSpotSheet(s);
+  });
 
-  grid.innerHTML = list.map(s => {
-    const photos = typeof getSnapPhotos === 'function' ? getSnapPhotos(s) : [];
-    const photo = photos[0];
-    const pal = WALL_PALETTES[s.theme] || WALL_PALETTES.daily;
-    const caption = s.note ? s.note.slice(0, 18) : s.name;
-    const timeTag = s.goldenTime ? `☀️ ${s.goldenTime}` : (THEME_ICON[s.theme] || '✨ 靈感');
+  // 2. 使用者想自己分類時，才展開分類膠囊
+  saveWrap.querySelector('#toggleCatsBtn')?.addEventListener('click', () => {
+    const drawer = saveWrap.querySelector('#spotCatDrawer');
+    if (drawer) drawer.hidden = !drawer.hidden;
+  });
 
-    return `
-      <article class="wall-card" data-wall-spot="${s.id}">
-        ${photo
-          ? `<div class="wall-media">
-               <img src="${photo}" loading="lazy" alt="${caption}">
-               <span class="wall-float-tag">${timeTag}</span>
-             </div>`
-          : `<div class="wall-palette-card">
-               <div>
-                 <div class="wall-swatches">${pal.colors.map(c => `<span style="background:${c}"></span>`).join('')}</div>
-                 <div class="wall-quote">${s.note || pal.quote}</div>
-               </div>
-               <div class="wall-add-hint">＋ 點擊上傳你的同款光影</div>
-             </div>`}
-        <div class="wall-card-info">
-          <span class="wall-card-title">${caption}</span>
-          <button type="button" class="wall-like-btn" aria-label="收藏靈感">♡</button>
-        </div>
-      </article>`;
-  }).join('');
-
-  grid.querySelectorAll('[data-wall-spot]').forEach(cardEl => {
-    cardEl.onclick = e => {
-      if (e.target.closest('.wall-like-btn')) {
-        const btn = e.target.closest('.wall-like-btn');
-        btn.textContent = btn.textContent === '♡' ? '♥' : '♡';
-        btn.style.color = btn.textContent === '♥' ? '#CE176F' : '#8C7F70';
-        return;
+  saveWrap.querySelectorAll('[data-toggle-list]').forEach(btn => {
+    btn.onclick = () => {
+      const list = userLists.find(x => x.id === btn.dataset.toggleList);
+      if (!list) return;
+      if (list.spotIds.includes(s.id)) {
+        list.spotIds = list.spotIds.filter(id => id !== s.id);
+      } else {
+        list.spotIds.push(s.id);
       }
-      const target = visible().find(x => x.id === cardEl.dataset.wallSpot);
-      if (target) {
-        openSpotSheet(target);
-      }
+      saveListsData();
+      openSpotSheet(s);
+      const drawer = document.getElementById('spotCatDrawer');
+      if (drawer) drawer.hidden = false;
     };
   });
-}
+
+  saveWrap.querySelector('#quickNewListBtn')?.addEventListener('click', () => {
+    createNewList();
+    openSpotSheet(s);
+  });
 
 document.querySelectorAll('#wallPills .wall-pill').forEach(pill => {
   pill.addEventListener('click', () => {
