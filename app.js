@@ -919,6 +919,46 @@ const sb = (window.supabase && SUPABASE_URL.startsWith('http'))
 
 let currentUser = null;
 
+// ===== 訪客權限守門員 =====
+function requireLogin(actionName = '使用此功能') {
+  if (currentUser) return true;
+  const modal = document.getElementById('loginModal');
+  const msgEl = document.getElementById('authMsg');
+  if (msgEl) {
+    msgEl.style.color = '#1A56DB';
+    msgEl.textContent = `🔒 請先免費登入或註冊，即可${actionName}並累積感性點數！`;
+  }
+  modal?.classList.add('open');
+  return false;
+}
+
+function applyGuestLockState() {
+  const isGuest = !currentUser;
+
+  // 1. 「＋ 紀錄街角」按鈕狀態
+  const recBtn = document.getElementById('recordButton');
+  if (recBtn) {
+    recBtn.textContent = isGuest ? '🔒 登入紀錄街角' : '＋ 紀錄街角';
+    recBtn.style.opacity = isGuest ? '0.85' : '1';
+  }
+
+  // 2. 「🦋 今日盲盒」按鈕狀態
+  const boxBtn = document.getElementById('blindboxBtn');
+  if (boxBtn) {
+    boxBtn.textContent = isGuest ? '🔒 登入抽盲盒' : '🦋 今日盲盒';
+  }
+
+  // 3. 側邊欄點數卡片提示
+  const ptsEl = document.getElementById('pointsValue');
+  const lvlEl = document.getElementById('levelTitle');
+  if (isGuest) {
+    if (ptsEl) ptsEl.textContent = '🔒 未解鎖';
+    if (lvlEl) lvlEl.textContent = '登入累積點數';
+  } else {
+    updateProgressUI();
+  }
+}
+
 function updateAccountUI(user) {
   currentUser = user;
   const nameEl = document.getElementById('accountName');
@@ -929,18 +969,18 @@ function updateAccountUI(user) {
   if (user) {
     const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.nickname || user.email?.split('@')[0] || '感性旅人';
     if (nameEl) nameEl.textContent = displayName;
-    if (subEl) subEl.textContent = user.email || 'LINE 帳號已連線';
+    if (subEl) subEl.textContent = user.email || '社群帳號已連線';
     if (avatarEl) avatarEl.textContent = displayName.charAt(0).toUpperCase();
     if (openBtn) openBtn.textContent = '登出帳號';
     syncUserProfile(user);
   } else {
     if (nameEl) nameEl.textContent = '訪客探索模式';
-    if (subEl) subEl.textContent = '免登入即可使用';
+    if (subEl) subEl.textContent = '部分互動功能未解鎖';
     if (avatarEl) avatarEl.textContent = '訪';
     if (openBtn) openBtn.textContent = '登入 / 註冊';
   }
+  applyGuestLockState();
 }
-
 function initAuth() {
   const modal = document.getElementById('loginModal');
   const msgEl = document.getElementById('authMsg');
